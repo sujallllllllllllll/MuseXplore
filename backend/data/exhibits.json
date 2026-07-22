@@ -1,0 +1,130 @@
+{
+  "exhibits": [
+    {
+      "id": "1",
+      "image": "/images/conic-sections.png",
+      "content": {
+        "en": {
+          "title": "Conic Sections",
+          "description": "Conic sections are the curves obtained when a flat plane intersects a cone at different angles. A horizontal cut through the cone produces a perfect circle. Tilt the plane slightly, and you get an ellipse — the very shape that planetary orbits follow as they travel around the Sun. Cut parallel to the sloping side of the cone and a parabola emerges, the curve behind satellite dishes and car headlight reflectors. An even steeper angle creates a hyperbola, seen in the trajectories of certain comets that pass through our solar system only once. This interactive exhibit lets you visualize how a single geometric shape — the cone — contains all of these fundamental curves within it, beautifully connecting abstract mathematics to the physical world around us.",
+          "funFact": "Every planet in our solar system, including Earth, travels in an elliptical orbit — a conic section that Kepler discovered in 1609, decades before Newton explained why!"
+        },
+        "hi": {
+          "title": "शंकु परिच्छेद",
+          "description": "शंकु परिच्छेद वे वक्र हैं जो तब बनते हैं जब एक समतल सतह किसी शंकु को विभिन्न कोणों पर काटती है। क्षैतिज कटाव से एक पूर्ण वृत्त बनता है। सतह को थोड़ा झुकाने पर दीर्घवृत्त बनता है — यही आकार ग्रहों की कक्षाओं का होता है। शंकु की भुजा के समानांतर काटने पर परवलय बनता है, जिसका उपयोग सैटेलाइट डिश और कार की हेडलाइट में होता है। और भी तीव्र कोण पर काटने से अतिपरवलय बनता है, जो कुछ धूमकेतुओं के पथ में दिखाई देता है। यह प्रदर्शनी दिखाती है कि कैसे एक साधारण शंकु के भीतर गणित के ये सभी मूलभूत वक्र छिपे हुए हैं।",
+          "funFact": "हमारे सौरमंडल के सभी ग्रह, पृथ्वी सहित, दीर्घवृत्ताकार कक्षाओं में घूमते हैं — यह एक शंकु परिच्छेद है जिसे केप्लर ने 1609 में खोजा था!"
+        },
+        "mr": {
+          "title": "शंकू छेद",
+          "description": "शंकू छेद म्हणजे जेव्हा एक सपाट पृष्ठभाग शंकूला वेगवेगळ्या कोनांवर कापतो तेव्हा तयार होणारे वक्र. आडवा छेद केल्यास परिपूर्ण वर्तुळ तयार होते. पृष्ठभाग थोडा कलवल्यास दीर्घवृत्त तयार होते — ग्रहांच्या कक्षांचा हाच आकार असतो. शंकूच्या बाजूला समांतर कापल्यास परवलय तयार होतो, जो सॅटेलाइट डिश आणि हेडलाइट रिफ्लेक्टरमध्ये वापरला जातो. अधिक तीव्र कोनात कापल्यास अतिपरवलय तयार होतो. हे प्रदर्शन दाखवते की एका साध्या शंकूमध्ये गणिताचे हे सर्व मूलभूत वक्र कसे लपलेले आहेत.",
+          "funFact": "आपल्या सौरमालेतील प्रत्येक ग्रह, पृथ्वीसह, दीर्घवर्तुळाकार कक्षेत फिरतो — केप्लरने 1609 मध्ये हा शंकू छेद शोधला होता!"
+        }
+      }
+    },
+    {
+      "id": "2",
+      "image": "/images/breathing-square.png",
+      "content": {
+        "en": {
+          "title": "Breathing Square",
+          "description": "The Breathing Square is a mesmerizing optical illusion where a stationary square appears to expand and contract rhythmically, as if it were alive and breathing. This effect occurs because parts of the square are strategically hidden behind barriers. As you observe the pattern, your brain attempts to complete the missing portions, but its prediction does not always match reality, creating a compelling illusion of movement. This exhibit beautifully demonstrates how our visual perception is not a direct recording of the world but rather an active construction by the brain — one that can be fooled by clever design. It is a powerful reminder that seeing is not always believing.",
+          "funFact": "Your brain makes over 11 million unconscious decisions per second to fill gaps in your visual field — the same process that makes this square appear to breathe!"
+        },
+        "hi": {
+          "title": "सांस लेता वर्ग",
+          "description": "सांस लेता वर्ग एक मंत्रमुग्ध करने वाला दृष्टि भ्रम है जहां एक स्थिर वर्ग लयबद्ध रूप से बड़ा और छोटा होता दिखाई देता है, मानो वह जीवित हो और सांस ले रहा हो। यह प्रभाव इसलिए होता है क्योंकि वर्ग के कुछ हिस्से रणनीतिक रूप से बाधाओं के पीछे छिपे होते हैं। जब आप इस पैटर्न को देखते हैं, तो आपका मस्तिष्क गायब हिस्सों को पूरा करने का प्रयास करता है, लेकिन उसकी भविष्यवाणी हमेशा वास्तविकता से मेल नहीं खाती। यह प्रदर्शनी दिखाती है कि हमारी दृष्टि दुनिया की सीधी रिकॉर्डिंग नहीं है, बल्कि मस्तिष्क द्वारा एक सक्रिय निर्माण है।",
+          "funFact": "आपका मस्तिष्क प्रति सेकंड 11 मिलियन से अधिक अचेतन निर्णय लेता है — यही प्रक्रिया इस वर्ग को सांस लेता हुआ दिखाती है!"
+        },
+        "mr": {
+          "title": "श्वास घेणारा चौरस",
+          "description": "श्वास घेणारा चौरस हा एक मोहक दृष्टिभ्रम आहे जिथे एक स्थिर चौरस लयबद्धपणे मोठा आणि लहान होत आहे असे दिसते, जणू तो जिवंत आहे आणि श्वास घेत आहे. हा परिणाम घडतो कारण चौरसाचे काही भाग अडथळ्यांमागे लपवलेले असतात. जेव्हा तुम्ही हा नमुना पाहता, तेव्हा तुमचा मेंदू गहाळ भाग पूर्ण करण्याचा प्रयत्न करतो, पण त्याचा अंदाज नेहमी वास्तवाशी जुळत नाही. हे प्रदर्शन दाखवते की आपली दृष्टी ही जगाची थेट नोंद नाही तर मेंदूने तयार केलेली एक सक्रिय रचना आहे.",
+          "funFact": "तुमचा मेंदू प्रति सेकंद 11 दशलक्षाहून अधिक अचेतन निर्णय घेतो — हीच प्रक्रिया या चौरसाला श्वास घेत असल्यासारखे दाखवते!"
+        }
+      }
+    },
+    {
+      "id": "3",
+      "image": "/images/newtons-cradle.png",
+      "content": {
+        "en": {
+          "title": "Newton's Cradle — Conservation of Momentum",
+          "description": "Newton's Cradle is an elegant demonstration of two fundamental laws of physics: conservation of momentum and conservation of energy. The device consists of a row of identical metal balls suspended from a frame by thin wires. When you pull back and release one ball on the end, it strikes the stationary balls, and remarkably, only the ball on the opposite end swings out while the ones in the middle barely move. This happens because the momentum and kinetic energy transfer almost perfectly through the chain of collisions. Pull back two balls, and two swing out on the other side. Named after Sir Isaac Newton, this simple yet profound device has been demonstrating the beauty of classical mechanics for decades, making complex physics intuitive and visible.",
+          "funFact": "If a real Newton's Cradle could run with zero air resistance and perfect elasticity, it would swing forever — a perfect perpetual motion machine, theoretically!"
+        },
+        "hi": {
+          "title": "न्यूटन का पालना — संवेग संरक्षण",
+          "description": "न्यूटन का पालना भौतिकी के दो मूलभूत नियमों का एक सुंदर प्रदर्शन है: संवेग का संरक्षण और ऊर्जा का संरक्षण। इस उपकरण में एक फ्रेम से पतले तारों द्वारा लटकी हुई समान धातु की गेंदों की एक पंक्ति होती है। जब आप एक छोर की गेंद को खींचकर छोड़ते हैं, तो वह स्थिर गेंदों से टकराती है, और आश्चर्यजनक रूप से केवल दूसरे छोर की गेंद बाहर झूलती है जबकि बीच की गेंदें लगभग स्थिर रहती हैं। ऐसा इसलिए होता है क्योंकि संवेग और गतिज ऊर्जा टक्करों की श्रृंखला के माध्यम से लगभग पूर्ण रूप से स्थानांतरित होती है।",
+          "funFact": "अगर न्यूटन के पालने में बिल्कुल कोई वायु प्रतिरोध और घर्षण न हो, तो यह सैद्धांतिक रूप से हमेशा के लिए झूलता रहेगा!"
+        },
+        "mr": {
+          "title": "न्यूटनचा पाळणा — संवेग संवर्धन",
+          "description": "न्यूटनचा पाळणा हा भौतिकशास्त्राच्या दोन मूलभूत नियमांचे सुंदर प्रात्यक्षिक आहे: संवेगाचे संवर्धन आणि ऊर्जेचे संवर्धन. या उपकरणात एका चौकटीला पातळ तारांनी लटकवलेल्या सारख्याच धातूच्या गोळ्यांची एक रांग असते. जेव्हा तुम्ही एका टोकाची गोळी मागे खेचून सोडता, तेव्हा ती स्थिर गोळ्यांवर आदळते आणि आश्चर्यकारकपणे फक्त दुसऱ्या टोकाची गोळी बाहेर झुलते तर मधल्या गोळ्या जवळजवळ स्थिर राहतात.",
+          "funFact": "जर न्यूटनच्या पाळण्यात शून्य वायू प्रतिरोध आणि घर्षण असते, तर तो सैद्धांतिकदृष्ट्या कायमचा झुलत राहिला असता!"
+        }
+      }
+    },
+    {
+      "id": "4",
+      "image": "/images/velvet-hand.png",
+      "content": {
+        "en": {
+          "title": "Velvet Hand Illusion",
+          "description": "The Velvet Hand Illusion is a remarkable demonstration of how our sense of touch can be deceived. Place both hands on either side of a fine wire mesh and gently rub them back and forth. Despite touching only hard metal wire, you will experience the unmistakable sensation of soft velvet between your palms. This tactile illusion occurs because your brain receives conflicting signals — your fingers feel the rough mesh, but the skin on your palms, sliding against each other through the tiny gaps in the wire, sends signals that the brain interprets as a smooth, soft surface. It powerfully shows that touch, like vision, is a construction of the brain rather than a simple recording of physical reality. Our senses are not as reliable as we might think.",
+          "funFact": "The skin has over 17,000 touch receptor cells, yet the brain still regularly misinterprets the signals — your perception of touch is always a best guess!"
+        },
+        "hi": {
+          "title": "मखमली हाथ भ्रम",
+          "description": "मखमली हाथ भ्रम इस बात का एक उल्लेखनीय प्रदर्शन है कि कैसे हमारी स्पर्श इंद्रिय को धोखा दिया जा सकता है। दोनों हाथों को एक बारीक तार की जाली के दोनों ओर रखें और धीरे-धीरे आगे-पीछे रगड़ें। केवल कठोर धातु के तार को छूने के बावजूद, आपको अपनी हथेलियों के बीच मुलायम मखमल की अनुभूति होगी।",
+          "funFact": "हमारी त्वचा में 17,000 से अधिक स्पर्श रिसेप्टर कोशिकाएं होती हैं, फिर भी मस्तिष्क नियमित रूप से संकेतों की गलत व्याख्या करता है — स्पर्श की आपकी अनुभूति हमेशा एक अनुमान होती है!"
+        },
+        "mr": {
+          "title": "मखमली हात भ्रम",
+          "description": "मखमली हात भ्रम हे आपल्या स्पर्शज्ञानाला कसे फसवता येते याचे एक उल्लेखनीय प्रात्यक्षिक आहे. दोन्ही हात एका बारीक तारेच्या जाळीच्या दोन्ही बाजूंना ठेवा आणि हळूवारपणे पुढे-मागे घासा. केवळ कठीण धातूच्या तारेला स्पर्श करत असूनही, तुम्हाला तुमच्या तळहातांमध्ये मऊ मखमलीची अनुभूती येईल.",
+          "funFact": "आपल्या त्वचेत 17,000 पेक्षा जास्त स्पर्श रिसेप्टर पेशी असतात, तरीही मेंदू नियमितपणे संकेतांचा चुकीचा अर्थ लावतो — स्पर्शाची तुमची अनुभूती नेहमीच एक अंदाज असते!"
+        }
+      }
+    },
+    {
+      "id": "5",
+      "image": "/images/acrobatic-stick.png",
+      "content": {
+        "en": {
+          "title": "Acrobatic Stick",
+          "description": "At first glance, it seems impossible — how can a perfectly straight, rigid stick pass through a curved slot? The Acrobatic Stick exhibit reveals this mathematical wonder in action. As the straight stick moves through a specially designed curved opening, it traces a trajectory that forms a hyperbola. This demonstrates a fascinating geometric principle: certain curved surfaces can accommodate straight-line objects passing through them at specific angles. This concept, known as a ruled surface, has profound real-world applications in engineering and architecture. Cooling towers at power plants, for example, use this exact principle — their curved shapes are actually constructed from straight structural elements, combining strength with elegant design.",
+          "funFact": "The Eiffel Tower's curved legs are actually made of straight iron beams — the same ruled-surface geometry demonstrated by the Acrobatic Stick!"
+        },
+        "hi": {
+          "title": "कलाबाज़ छड़ी",
+          "description": "पहली नज़र में यह असंभव लगता है — एक पूर्णतया सीधी कठोर छड़ी एक घुमावदार रास्ते से कैसे गुज़र सकती है? कलाबाज़ छड़ी प्रदर्शनी इस गणितीय आश्चर्य को क्रियान्वित करके दिखाती है। जैसे-जैसे सीधी छड़ी एक विशेष रूप से डिज़ाइन किए गए घुमावदार छिद्र से गुज़रती है, वह एक प्रक्षेपवक्र बनाती है जो अतिपरवलय का आकार लेता है।",
+          "funFact": "एफिल टावर की घुमावदार टांगें वास्तव में सीधी लोहे की बीमों से बनी हैं — वही ज्यामिति जो कलाबाज़ छड़ी प्रदर्शनी में दिखाई जाती है!"
+        },
+        "mr": {
+          "title": "कसरती काठी",
+          "description": "पहिल्या दृष्टीक्षेपात हे अशक्य वाटते — एक पूर्णपणे सरळ कठीण काठी वक्र मार्गातून कशी जाऊ शकते? कसरती काठी प्रदर्शन हे गणितीय आश्चर्य प्रत्यक्षात दाखवते. जशी सरळ काठी एका विशेषपणे तयार केलेल्या वक्र छिद्रातून जाते, तशी ती एक प्रक्षेपमार्ग आखते जो अतिपरवलयाचा आकार घेतो.",
+          "funFact": "एफेल टॉवरचे वक्र पाय प्रत्यक्षात सरळ लोखंडी बीमपासून बनवलेले आहेत — कसरती काठी प्रदर्शनाप्रमाणेच भूमितीचा वापर!"
+        }
+      }
+    },
+    {
+      "id": "6",
+      "image": "/images/spinning-eraser.png",
+      "content": {
+        "en": {
+          "title": "Spinning Eraser — Movement-Induced Blindness",
+          "description": "The Spinning Eraser exhibit demonstrates a phenomenon called motion-induced blindness, one of the most striking illusions in visual neuroscience. Focus your gaze steadily on a central point while a pattern of dots rotates around it. After a few seconds, stationary objects placed near the rotating pattern will mysteriously vanish from your perception, only to reappear moments later. Your eyes are functioning perfectly and the objects remain exactly where they are, but your brain actively suppresses awareness of them. Scientists believe this occurs because the visual system prioritizes processing moving stimuli over stationary ones, effectively rendering still objects invisible. This phenomenon is a powerful reminder that what we see is filtered and interpreted by the brain — we do not perceive raw reality, but a constructed version of it.",
+          "funFact": "Pilots can experience motion-induced blindness in flight, causing them to miss static warning lights — it's one reason modern cockpits use animated indicator lights!"
+        },
+        "hi": {
+          "title": "घूमता रबड़ — गति-प्रेरित अंधापन",
+          "description": "घूमता रबड़ प्रदर्शनी गति-प्रेरित अंधापन नामक एक घटना को दर्शाती है, जो दृश्य तंत्रिका विज्ञान के सबसे चौंकाने वाले भ्रमों में से एक है। एक केंद्रीय बिंदु पर अपनी दृष्टि स्थिर रखें जबकि बिंदुओं का एक पैटर्न उसके चारों ओर घूमता है। कुछ सेकंड के बाद, घूमते पैटर्न के पास रखी स्थिर वस्तुएं रहस्यमय ढंग से आपकी दृष्टि से गायब हो जाएंगी।",
+          "funFact": "पायलट उड़ान के दौरान गति-प्रेरित अंधापन का अनुभव कर सकते हैं, जिससे वे स्थिर चेतावनी बत्तियों को नज़रअंदाज़ कर देते हैं — इसीलिए आधुनिक विमानों में एनिमेटेड संकेतक बत्तियां होती हैं!"
+        },
+        "mr": {
+          "title": "फिरता खोडरबर — गती-प्रेरित अंधत्व",
+          "description": "फिरता खोडरबर प्रदर्शन गती-प्रेरित अंधत्व नावाची घटना दाखवते, जी दृश्य तंत्रिका विज्ञानातील सर्वात धक्कादायक भ्रमांपैकी एक आहे. एका मध्यवर्ती बिंदूवर आपली नजर स्थिर ठेवा आणि ठिपक्यांचा एक नमुना त्याभोवती फिरत असताना पहा. काही सेकंदांनंतर, फिरत्या नमुन्याजवळ ठेवलेल्या स्थिर वस्तू तुमच्या दृष्टीतून रहस्यमयपणे गायब होतील.",
+          "funFact": "वैमानिक उड्डाण दरम्यान गती-प्रेरित अंधत्व अनुभवू शकतात — म्हणूनच आधुनिक कॉकपिटमध्ये स्थिर ऐवजी अॅनिमेटेड सूचक दिवे वापरले जातात!"
+        }
+      }
+    }
+  ]
+}
