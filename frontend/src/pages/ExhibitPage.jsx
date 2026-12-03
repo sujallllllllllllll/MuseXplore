@@ -1,11 +1,13 @@
-import { useParams, Link } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { fetchExhibit, fetchExhibitList } from '../services/api';
 import { useAccessibility } from '../context/AccessibilityContext';
 import LanguageSelector from '../components/LanguageSelector';
 import AudioPlayer from '../components/AudioPlayer';
 import ExhibitSkeleton from '../components/ExhibitSkeleton';
 import ErrorState from '../components/ErrorState';
+import { useAICommand } from '../modules/ai/hooks/useAICommand.js';
+import { AI_COMMAND } from '../modules/ai/core/constants.js';
 
 /* ── Category tag heuristic ── */
 function getCategoryTag(title) {
@@ -20,6 +22,7 @@ function getCategoryTag(title) {
 
 export default function ExhibitPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { autoPlayAudio } = useAccessibility();
 
   const [exhibit, setExhibit] = useState(null);
@@ -31,6 +34,33 @@ export default function ExhibitPage() {
   const [imgError, setImgError] = useState(false);
   const [visible, setVisible] = useState(false);
   const [showLightbox, setShowLightbox] = useState(false);
+  const [showLangSelector, setShowLangSelector] = useState(false);
+
+  // Refs for AI command handlers — stable references prevent stale closures
+  const nextExhibitRef = useRef(null);
+  const prevExhibitRef = useRef(null);
+
+  // ── AI Command Handlers ─────────────────────────────────────────────────
+  useAICommand(AI_COMMAND.NEXT_EXHIBIT, useCallback(() => {
+    if (nextExhibitRef.current) nextExhibitRef.current();
+  }, []));
+
+  useAICommand(AI_COMMAND.PREV_EXHIBIT, useCallback(() => {
+    if (prevExhibitRef.current) prevExhibitRef.current();
+  }, []));
+
+  useAICommand(AI_COMMAND.GO_HOME, useCallback(() => {
+    navigate('/');
+  }, [navigate]));
+
+  const LANGUAGES = ['en', 'hi', 'mr'];
+  useAICommand(AI_COMMAND.OPEN_LANGUAGE, useCallback(() => {
+    setLang((currentLang) => {
+      const idx = LANGUAGES.indexOf(currentLang);
+      const nextIdx = (idx + 1) % LANGUAGES.length;
+      return LANGUAGES[nextIdx];
+    });
+  }, []));
 
   useEffect(() => {
     let cancelled = false;
@@ -86,8 +116,13 @@ export default function ExhibitPage() {
   const prevExhibit = currentIndex > 0 ? allExhibits[currentIndex - 1] : null;
   const nextExhibit = currentIndex !== -1 && currentIndex < allExhibits.length - 1 ? allExhibits[currentIndex + 1] : null;
 
+  // Wire AI command refs to actual navigation after data is available
+  nextExhibitRef.current = nextExhibit ? () => navigate(`/exhibit/${nextExhibit.id}`) : null;
+  prevExhibitRef.current = prevExhibit ? () => navigate(`/exhibit/${prevExhibit.id}`) : null;
+
   return (
     <div className={`pb-32 transition-all duration-700 ease-out ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
+
 
       {/* Offline banner */}
       {fromCache && (

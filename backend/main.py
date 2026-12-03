@@ -3,12 +3,23 @@ MuseXplore — Backend API v2.0
 Serves exhibit data with multilingual support and server-side QR code generation.
 """
 
+from __future__ import annotations
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 import json, os, io
 import qrcode
 from PIL import Image, ImageDraw, ImageFont
+from gtts import gTTS
+import edge_tts
+
+# Voice mappings for Microsoft Edge Neural TTS (Ultra-realistic Indian voices)
+EDGE_VOICE_MAP = {
+    "en": "en-IN-NeerjaNeural",
+    "hi": "hi-IN-SwaraNeural",
+    "mr": "mr-IN-AartiNeural",
+}
+
 
 # ──────────────────────────────────────────────────────────────────────────────
 #  App setup
@@ -48,7 +59,7 @@ FONT_CANDIDATES = [
     "/System/Library/Fonts/Helvetica.ttc",
 ]
 
-def load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+def load_font(size: int):
     for path in FONT_CANDIDATES:
         try:
             return ImageFont.truetype(path, size)
@@ -206,3 +217,66 @@ def list_all_qr_codes(
             for e in data["exhibits"]
         ],
     }
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  Multilingual Text-to-Speech (TTS) Endpoint
+# ──────────────────────────────────────────────────────────────────────────────
+@app.get("/api/tts")
+async def generate_tts(
+    text: str = Query(..., description="Text content to convert to speech"),
+    lang: str = Query(default="en", description="Language code: en, hi, mr"),
+):
+    """
+    Generates high-quality, ultra-realistic Neural MP3 audio for exhibit text.
+    Primary Engine: Microsoft Edge Neural AI Voices (en-IN-NeerjaNeural, hi-IN-SwaraNeural, mr-IN-AartiNeural).
+    Fallback Engine: Google TTS (gTTS).
+    """
+    if not text.strip():
+        raise HTTPException(status_code=400, detail="Text cannot be empty")
+
+    target_lang = lang.lower()
+    voice = EDGE_VOICE_MAP.get(target_lang, "en-IN-NeerjaNeural")
+
+    # 1. Primary: Try Microsoft Edge Neural TTS (Ultra-realistic human AI voices)
+    try:
+        mp3_fp = io.BytesIO()
+        communicate = edge_tts.Communicate(text, voice)
+        async for chunk in communicate.stream():
+            if chunk["type"] == "audio":
+                mp3_fp.write(chunk["data"])
+        
+        mp3_fp.seek(0)
+        return StreamingResponse(
+            mp3_fp,
+            media_type="audio/mpeg",
+            headers={
+                "Content-Disposition": f'inline; filename="narration-{target_lang}-neural.mp3"',
+                "Cache-Control": "public, max-age=86400",
+            },
+        )
+    except Exception as edge_err:
+        print(f"⚠️ Edge Neural TTS failed: {edge_err}. Falling back to gTTS...")
+        
+        # 2. Fallback: gTTS (Google Translate voice)
+        try:
+            tts_lang = "mr" if target_lang == "mr" else ("hi" if target_lang == "hi" else "en")
+            tts = gTTS(text=text, lang=tts_lang, slow=False)
+            fallback_fp = io.BytesIO()
+            tts.write_to_fp(fallback_fp)
+            fallback_fp.seek(0)
+
+            return StreamingResponse(
+                fallback_fp,
+                media_type="audio/mpeg",
+                headers={
+                    "Content-Disposition": f'inline; filename="narration-{target_lang}-gtts.mp3"',
+                    "Cache-Control": "public, max-age=3600",
+                },
+            )
+        except Exception as gtts_err:
+            raise HTTPException(
+                status_code=500,
+                detail=f"TTS synthesis failed on all engines: Edge ({edge_err}), gTTS ({gtts_err})",
+            )
+

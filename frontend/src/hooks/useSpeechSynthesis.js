@@ -1,115 +1,115 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 
 /**
- * Custom hook for browser SpeechSynthesis API.
- * Supports play/pause/stop and language switching.
+ * Custom hook for realistic human-friendly text-to-speech audio.
+ * Streams Python Backend TTS (/api/tts) MP3 audio via HTML5 Audio element.
+ * Provides fallback to browser SpeechSynthesis if offline.
  */
 export function useSpeechSynthesis() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
-  const utteranceRef = useRef(null);
+  const audioRef = useRef(null);
 
-  // Clean up on unmount and ensure voices are loaded
-  useEffect(() => {
-    // Force browser to load voices in background
-    window.speechSynthesis.getVoices();
-    
-    // Some browsers need this event to populate the voices array
-    if (window.speechSynthesis.onvoiceschanged !== undefined) {
-      window.speechSynthesis.onvoiceschanged = () => {
-        window.speechSynthesis.getVoices();
-      };
+  const stop = useCallback(() => {
+    if (audioRef.current) {
+      const audio = audioRef.current;
+      audioRef.current = null;
+      audio.pause();
+      audio.currentTime = 0;
+      audio.onplay = null;
+      audio.onended = null;
+      audio.onerror = null;
     }
-
-    return () => {
+    if (window.speechSynthesis) {
       window.speechSynthesis.cancel();
-    };
+    }
+    setIsPlaying(false);
+    setIsPaused(false);
   }, []);
 
+  useEffect(() => {
+    return () => {
+      stop();
+    };
+  }, [stop]);
+
   const speak = useCallback((text, lang = 'en') => {
-    // Cancel any ongoing speech
-    window.speechSynthesis.cancel();
+    stop();
 
     if (!text) return;
 
-    const langMap = { en: 'en-US', hi: 'hi-IN', mr: 'mr-IN' };
-    const targetLang = langMap[lang] || lang;
-    
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = targetLang;
-    utterance.rate = 0.9;
-    utterance.pitch = 1;
+    // Use a relative URL so it goes through the Vite HTTPS proxy (/api → http://localhost:8000).
+    const backendUrl = `/api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text)}`;
+    const audio = new Audio(backendUrl);
 
-    // Try to find a voice that matches the language
-    const voices = window.speechSynthesis.getVoices();
-    
-    // 1. Try to find an exact match for targetLang (e.g. 'hi-IN')
-    let matchingVoice = voices.find(voice => voice.lang === targetLang || voice.lang.replace('_', '-') === targetLang);
-    
-    // 2. Try to find a voice that starts with the lang code (e.g. 'hi')
-    if (!matchingVoice) {
-      matchingVoice = voices.find(voice => voice.lang.startsWith(lang) || voice.lang.startsWith(targetLang));
-    }
-    
-    // 3. Fallback to Google-specific voices if available
-    if (!matchingVoice && lang === 'hi') matchingVoice = voices.find(v => v.name.includes('Hindi'));
-    if (!matchingVoice && lang === 'mr') matchingVoice = voices.find(v => v.name.includes('Marathi'));
-    
-    if (matchingVoice) {
-      utterance.voice = matchingVoice;
-    } else {
-      // Fallback: Use default voice but keep the language code
-      console.warn(`No voice found for ${targetLang}, using default voice`);
-    }
+    audio.onplay = () => {
+      setIsPlaying(true);
+      setIsPaused(false);
+    };
 
-    utterance.onstart = () => {
-      if (utteranceRef.current === utterance) {
-        setIsPlaying(true);
-        setIsPaused(false);
-      }
+    audio.onended = () => {
+      setIsPlaying(false);
+      setIsPaused(false);
+      audioRef.current = null;
     };
-    utterance.onend = () => {
-      if (utteranceRef.current === utterance) {
-        setIsPlaying(false);
-        setIsPaused(false);
-      }
-    };
-    utterance.onpause = () => {
-      if (utteranceRef.current === utterance) {
-        setIsPaused(true);
-      }
-    };
-    utterance.onresume = () => {
-      if (utteranceRef.current === utterance) {
-        setIsPaused(false);
-      }
-    };
-    utterance.onerror = (event) => {
-      console.error('Speech synthesis error:', event);
-      if (utteranceRef.current === utterance) {
+
+    audio.onerror = () => {
+      // Ignore errors if audio was already stopped/cancelled
+      if (!audioRef.current || audioRef.current !== audio) return;
+      console.warn('Backend TTS failed, falling back to browser SpeechSynthesis');
+      
+      // Offline fallback: Use browser SpeechSynthesis
+      if (window.speechSynthesis) {
+        const langMap = { en: 'en-US', hi: 'hi-IN', mr: 'mr-IN' };
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = langMap[lang] || lang;
+        utterance.onstart = () => { setIsPlaying(true); setIsPaused(false); };
+        utterance.onend = () => { setIsPlaying(false); setIsPaused(false); };
+        utterance.onerror = () => { setIsPlaying(false); setIsPaused(false); };
+        window.speechSynthesis.speak(utterance);
+      } else {
         setIsPlaying(false);
         setIsPaused(false);
       }
     };
 
-    utteranceRef.current = utterance;
-    window.speechSynthesis.speak(utterance);
-  }, []);
+    audioRef.current = audio;
+    const playPromise = audio.play();
+    if (playPromise !== undefined) {
+      playPromise.catch((e) => {
+        // AbortError is normal when play() is interrupted by pause(), stop(), or exhibit navigation
+        if (e.name === 'AbortError') {
+          return;
+        }
+        console.warn('Audio play request failed:', e);
+      });
+    }
+  }, [stop]);
 
   const pause = useCallback(() => {
-    window.speechSynthesis.pause();
-    setIsPaused(true);
+    if (audioRef.current) {
+      audioRef.current.pause();
+      setIsPaused(true);
+    } else if (window.speechSynthesis) {
+      window.speechSynthesis.pause();
+      setIsPaused(true);
+    }
   }, []);
 
   const resume = useCallback(() => {
-    window.speechSynthesis.resume();
-    setIsPaused(false);
-  }, []);
-
-  const stop = useCallback(() => {
-    window.speechSynthesis.cancel();
-    setIsPlaying(false);
-    setIsPaused(false);
+    if (audioRef.current) {
+      const playPromise = audioRef.current.play();
+      if (playPromise !== undefined) {
+        playPromise.catch((e) => {
+          if (e.name === 'AbortError') return;
+          console.warn('Audio resume failed:', e);
+        });
+      }
+      setIsPaused(false);
+    } else if (window.speechSynthesis) {
+      window.speechSynthesis.resume();
+      setIsPaused(false);
+    }
   }, []);
 
   const togglePlayPause = useCallback(
@@ -127,3 +127,5 @@ export function useSpeechSynthesis() {
 
   return { isPlaying, isPaused, speak, pause, resume, stop, togglePlayPause };
 }
+
+

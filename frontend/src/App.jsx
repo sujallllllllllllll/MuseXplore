@@ -5,6 +5,7 @@ import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
 import ExhibitPage from './pages/ExhibitPage';
 import QRManagementPage from './pages/QRManagementPage';
+import CameraPIP from './modules/ai/components/CameraPIP.jsx';
 
 function App() {
   const { darkMode } = useAccessibility();
@@ -21,6 +22,9 @@ function App() {
           </Routes>
         </main>
         <Footer />
+
+        {/* Floating AI Camera Preview PIP overlay */}
+        <CameraPIP />
       </div>
     </div>
   );

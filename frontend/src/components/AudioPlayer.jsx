@@ -1,5 +1,7 @@
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
 import { useEffect } from 'react';
+import { useAICommand } from '../modules/ai/hooks/useAICommand.js';
+import { AI_COMMAND } from '../modules/ai/core/constants.js';
 
 /* Animated waveform shown while audio is playing */
 function Waveform() {
@@ -18,6 +20,21 @@ function Waveform() {
 
 export default function AudioPlayer({ text, lang, autoPlay = false }) {
   const { isPlaying, isPaused, togglePlayPause, stop } = useSpeechSynthesis();
+
+  // Subscribe directly to AI Play/Pause commands
+  useAICommand(AI_COMMAND.PLAY_AUDIO, () => {
+    const isActive = isPlaying && !isPaused;
+    if (!isActive) {
+      togglePlayPause(text, lang);
+    }
+  }, [text, lang, isPlaying, isPaused]);
+
+  useAICommand(AI_COMMAND.PAUSE_AUDIO, () => {
+    const isActive = isPlaying && !isPaused;
+    if (isActive) {
+      togglePlayPause(text, lang);
+    }
+  }, [text, lang, isPlaying, isPaused]);
 
   // Stop audio when language changes
   useEffect(() => {

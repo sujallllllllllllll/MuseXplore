@@ -1,146 +1,210 @@
-# MuseXplore - Accessible Museum Guide System
+# 🏛️ MuseXplore - Accessible Museum Guide System
 
-A **premium, QR-first** web application for Nehru Science Centre that provides visitors with an immersive, multilingual exhibit experience. Scan QR codes near exhibits to instantly access audio-guided content in English, Hindi, and Marathi.
+[![React](https://img.shields.io/badge/Frontend-React_18_%2B_Vite-61DAFB?logo=react)](https://react.dev/)
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI_v2.0-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
+[![MediaPipe](https://img.shields.io/badge/AI_Vision-Google_MediaPipe-FF6F00?logo=google)](https://ai.google.dev/edge/mediapipe/solutions/guide)
+[![TailwindCSS](https://img.shields.io/badge/Styling-TailwindCSS_v3.4-38B2AC?logo=tailwindcss)](https://tailwindcss.com/)
+[![License](https://img.shields.io/badge/Status-Production_Ready-success)]()
 
-## ✨ Recent Upgrade
-
-The application has been transformed into a **production-ready museum experience** with:
-- 📷 Custom `jsQR` scanner (replaced deprecated HTML5-QRCode) for smooth, secure camera access.
-- 🖼️ **Immersive Image Lightbox**: Tap hero images to expand them in a fullscreen gallery modal.
-- 🧭 **Contextual Navigation**: "Next" and "Previous" exhibit smart links at the bottom of the page.
-- 📱 Local Network Mobile Ready (Uses `basic-ssl` to allow camera permissions over local WiFi).
-- ♿ True responsive text scaling (Tailwind `rem` root adjustments).
-- 🎨 Premium UI with smooth micro-interactions, dark mode, and glassmorphism.
-
-**See [UPGRADE_SUMMARY.md](UPGRADE_SUMMARY.md) for detailed changes**
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 18 + Vite + TailwindCSS |
-| Backend | Python FastAPI |
-| Data | Local JSON files |
-| Audio | Browser SpeechSynthesis API |
-
-## Quick Start
-
-### 1. Backend
-
-```bash
-cd backend
-pip install -r requirements.txt
-uvicorn main:app --reload
-```
-
-Backend runs at `http://localhost:8000`
-
-### 2. Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Frontend runs at `https://localhost:5173` (Uses basic-ssl for secure context needed for camera access).
-
-The frontend proxies `/api/*` requests to the backend automatically.
-
-> **Testing on Mobile:** To test on your phone, find your local IP address (e.g., `192.168.1.5`). Access the site on your phone via `https://192.168.1.5:5173`. Accept the "Not Private" certificate warning. This ensures the camera works perfectly over the local network!
-
-### 3. Generate QR Codes
-
-Access the Staff Portal at `/qr-management` in your browser (e.g., `https://localhost:5173/qr-management`) to create QR codes for exhibits:
-1. Enter exhibit ID
-2. Select deployment URL
-3. Generate and download QR code
-4. Print and place near physical exhibits
-
-## Features
-
-### Core Experience
-- 🎯 **QR-First Design**: Native Python-generated backend QR Codes with Staff Portal (`/qr-management`).
-- 📷 **Live Custom Scanner**: Uses `jsQR` via native `getUserMedia` APIs, completely dependency-free.
-- 🌐 **Multilingual**: English, Hindi, and Marathi with smooth language switching.
-- 🖼️ **Interactive Exhibits**: Immersive image lightboxes, contextual next/prev navigation.
-- 🔊 **Audio Narration**: Built-in audio guide with sticky player.
-- ♿ **Accessibility**: True variable root font-scaling (`A+ / A-`), dark mode, and auto-play audio.
-- 📡 **Network Resilient**: Works on local network IPs, fully responsive layout.
-
-## Project Structure
-
-```
-Website/
-├── backend/
-│   ├── main.py              # FastAPI server
-│   ├── data/exhibits.json   # Exhibit data (multilingual)
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   │   ├── components/      # UI components
-│   │   ├── context/         # Accessibility context
-│   │   ├── hooks/           # SpeechSynthesis hook
-│   │   ├── pages/           # Home + Exhibit pages
-│   │   └── services/        # API layer with caching
-│   └── ...
-├── README.md                # This file
-├── UPGRADE_SUMMARY.md       # Detailed upgrade documentation
-└── DESIGN_SYSTEM.md         # Design system reference
-```
-
-## Documentation
-
-- **[UPGRADE_SUMMARY.md](UPGRADE_SUMMARY.md)** - Complete list of enhancements
-- **[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)** - Colors, typography, animations, patterns
-
-## How to Use
-
-### For Visitors (Production)
-1. **Scan QR Code**: Point your phone camera at the QR code on any exhibit panel
-2. **Or Use In-App Scanner**: Click the "Scan QR" button in the header
-3. **View Exhibit**: Instantly access exhibit information with audio guide
-4. **Select Language**: Choose English, Hindi, or Marathi
-5. **Play Audio**: Listen to narration with play/pause controls
-6. **Scan Next**: Move to another exhibit and scan its QR code
-
-### For Testing (Development)
-1. **Homepage**: Click "Scan QR Code Now" button
-2. **Camera Access**: Allow camera permissions when prompted
-3. **Scan QR**: Point camera at generated QR code
-4. **Or Browse**: Click any exhibit card in demo mode
-
-## Browser Support
-
-- ✅ Chrome 90+
-- ✅ Firefox 88+
-- ✅ Safari 14+
-- ✅ Edge 90+
-
-### Audio Language Support
-
-**English & Hindi:** Work on most systems with default TTS voices.
-
-**Marathi:** The app uses default voices. On some OS/devices, Marathi TTS might not be fully supported natively. 
-> *Note for Production:* It is recommended to transition to pre-recorded `.mp3` audio files to guarantee consistent playback quality for Marathi.
-
-## Performance
-
-- Page load: <1s (with backend)
-- Animation frame rate: 60fps
-- GPU-accelerated animations
-- Smooth scrolling on mobile
-
-## Deployment & Roadmap
-
-The application is functionally complete and **ready for final deployment**.
-
-**Upcoming Tasks (Roadmap):**
-1. **Content:** Finalize `exhibits.json` with all real exhibit data from Nehru Science Centre.
-2. **Audio:** Implement pre-recorded audio for consistent multi-language support.
-3. **Deployment:** Deploy the frontend (Vercel/Netlify) and backend (Render/AWS).
-4. **Operations:** Print and physically install QR codes at the exhibits.
+**MuseXplore** is a **premium, QR-first, and AI vision-enabled interactive guide** built for **Nehru Science Centre, Mumbai**. It provides museum visitors with an immersive, contactless, and multilingual exhibit experience. Visitors can scan physical QR codes or use hands-free camera gestures and Indian Sign Language (ISL) to explore exhibits with audio narration in **English**, **Hindi (हिंदी)**, and **Marathi (मराठी)**.
 
 ---
 
-**Built with ❤️ for Nehru Science Centre, Mumbai**
+## ✨ Key Features & Highlights
+
+### 🎯 1. Core Museum Guide & QR Navigation
+* **QR-First Architecture**: Quick exhibit lookup via physical QR code scanning or built-in camera QR scanner (`jsQR`).
+* **Multilingual Experience**: Instant switching between English, Hindi, and Marathi with localized exhibit titles, descriptions, and audio guides.
+* **Dual Audio Engine**:
+  * **Server-side Neural TTS**: Powered by **Microsoft Edge Neural AI Voices** (`edge-tts`) via `/api/tts` with realistic regional voices for English (`en-IN-NeerjaNeural`), Hindi (`hi-IN-SwaraNeural`), and Marathi (`mr-IN-AartiNeural`), with automatic `gTTS` fallback.
+  * **Client Fallback**: Web Speech Synthesis API fallback for offline capability.
+  * **Sticky Media Player**: Persistent audio control bar with play, pause, progress scrubbing, speed adjustment, and language switching.
+* **Exhibit Image Lightbox**: High-resolution gallery viewer allowing visitors to tap hero images to expand and view fine details fullscreen.
+* **Staff QR Management Portal**: Web interface at `/qr-management` for staff to generate, preview, and download print-ready branded QR cards for physical exhibit stands.
+
+### 🖐️ 2. Hands-Free AI Vision Subsystem
+Control exhibit navigation and audio playback touchlessly via front-facing camera:
+* **Gesture Control Mode**:
+  * 🖐️ **Open Palm**: Play / Resume Audio Narration
+  * ✊ **Closed Fist**: Pause Audio Narration
+  * 👍 **Thumbs Up**: Navigate to Home Screen
+  * ✌️ **Victory Sign**: Open Language Selection Modal
+  * 👉 / 👈 **Swipe Right / Left**: Next or Previous Exhibit
+* **Indian Sign Language (ISL) Accessibility Mode**:
+  * ☝️ **Point**: Open Language Selector
+  * 🛑 **Stop**: Pause Audio Guide
+  * 👍 **Thumbs Up**: Navigate Home
+  * 👋 **Wave**: Next Exhibit
+* **Zero Initial Bundle Impact**: Dynamic lazy-loading of Google MediaPipe WASM and WebGL models.
+* **Real-time Visual Feedback**: On-screen gesture indicators, confidence scores, and visual toast notifications.
+
+### ♿ 3. Accessibility & UX First
+* **Text Resizing**: On-the-fly text scale controls (`A+ / A-`) across all screens.
+* **Contrast Modes**: Seamless Dark / High-Contrast mode toggling.
+* **Responsive Layouts**: Optimized for mobile phones, tablets, kiosks, and desktops.
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology & Tools |
+|---|---|
+| **Frontend** | React 18, Vite, React Router DOM v6, TailwindCSS, Lucide Icons |
+| **AI Subsystem** | Google MediaPipe Tasks Vision (`@mediapipe/tasks-vision` WASM/WebGL), `jsQR` |
+| **Backend** | Python 3.12, FastAPI, Uvicorn, Pillow (PIL), `qrcode`, `edge-tts`, `gTTS` |
+| **Audio** | Server-side Microsoft Edge Neural AI streaming MP3 + Browser `SpeechSynthesis API` |
+| **Security** | `@vitejs/plugin-basic-ssl` for local HTTPS camera access |
+
+---
+
+## 📁 Repository Structure
+
+```text
+Website/
+├── backend/                        # Python FastAPI Backend
+│   ├── data/
+│   │   └── exhibits.json           # Multilingual exhibit database
+│   ├── venv/                       # Python Virtual Environment
+│   ├── main.py                     # FastAPI server & endpoints
+│   └── requirements.txt            # Python dependencies
+│
+├── frontend/                       # React + Vite Frontend
+│   ├── public/                     # Static assets & icons
+│   ├── src/
+│   │   ├── components/             # Reusable UI (Header, AudioPlayer, QRScanner, Lightbox)
+│   │   ├── context/                # AccessibilityContext (Theme, Text Scale)
+│   │   ├── hooks/                  # Custom hooks (useSpeechSynthesis, etc.)
+│   │   ├── modules/ai/             # AI Vision Subsystem
+│   │   │   ├── components/         # AITogglePanel, GestureToast, FeedbackOverlay
+│   │   │   ├── core/               # CameraService, MediaPipeService, GestureDispatcher
+│   │   │   ├── engines/            # GestureEngine, SignLanguageEngine
+│   │   │   └── VisionContext.jsx   # Vision state & mode manager
+│   │   ├── pages/                  # Home, ExhibitDetail, QRManagement pages
+│   │   ├── services/               # API service layer (exhibitService.js)
+│   │   ├── App.jsx                 # App routes and main shell
+│   │   └── main.jsx                # App entry point
+│   ├── package.json
+│   └── vite.config.js              # Vite configuration (HTTPS & proxy setup)
+│
+├── AI_VISION_MODULE.md             # In-depth AI Vision architecture docs
+├── DESIGN_SYSTEM.md                # UI design tokens & theme specifications
+├── UPGRADE_SUMMARY.md              # Recent feature enhancement changelog
+└── README.md                       # Project overview & documentation
+```
+
+---
+
+## 🚀 Quick Start & Installation
+
+### Prerequisites
+* **Node.js** (v18.0.0 or higher)
+* **Python** (v3.10 or higher)
+* Webcam / Front Camera (for Gesture & QR functionality)
+
+---
+
+### Step 1: Set Up & Start Backend
+
+1. Open a terminal and navigate to the `backend` folder:
+   ```powershell
+   cd backend
+   ```
+
+2. Create and activate a Python virtual environment:
+   * **Windows (PowerShell)**:
+     ```powershell
+     python -m venv venv
+     .\venv\Scripts\Activate.ps1
+     ```
+   * **Linux / macOS**:
+     ```bash
+     python3 -m venv venv
+     source venv/bin/activate
+     ```
+
+3. Install required Python packages:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. Start the FastAPI server:
+   ```bash
+   uvicorn main:app --reload
+   ```
+   *(Backend API will be live at `http://localhost:8000`)*
+
+---
+
+### Step 2: Set Up & Start Frontend
+
+1. Open a new terminal and navigate to the `frontend` folder:
+   ```bash
+   cd frontend
+   ```
+
+2. Install npm packages:
+   ```bash
+   npm install
+   ```
+
+3. Start the development server:
+   ```bash
+   npm run dev
+   ```
+
+4. Access the application in your browser:
+   * Local: `https://localhost:5173`
+   * Network (Mobile testing): `https://<YOUR_LOCAL_IP>:5173`
+
+> ⚠️ **Note on Camera Permissions & HTTPS**:
+> Modern web browsers require a **Secure Context (HTTPS)** to grant camera access for gesture recognition and QR scanning. The Vite frontend uses `@vitejs/plugin-basic-ssl` to serve HTTPS locally. When opening the app for the first time, click **"Advanced" -> "Proceed to localhost (unsafe)"** to accept the self-signed developer certificate.
+
+---
+
+## 🔌 API Endpoints Summary
+
+The backend FastAPI application exposes the following endpoints:
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/` | `GET` | API Health Check |
+| `/api/exhibits` | `GET` | List all exhibits with summary info |
+| `/api/exhibits/{exhibit_id}` | `GET` | Get complete exhibit details (multilingual) |
+| `/api/exhibits/{exhibit_id}/qr` | `GET` | Download branded high-resolution QR card PNG |
+| `/api/qr-codes` | `GET` | List all exhibits with generated QR image URLs |
+| `/api/tts` | `GET` | Stream MP3 audio for given text in `en`, `hi`, or `mr` |
+
+---
+
+## 📲 Staff QR Code Management
+
+Museum staff can generate, preview, and print exhibit QR codes directly from the staff portal:
+
+1. Navigate to `https://localhost:5173/qr-management` (or click **Staff Portal** in footer/header).
+2. Enter the deployment domain (e.g. `https://192.168.1.100:5173`).
+3. Click **Generate QR Cards** or download individual exhibit QR cards.
+4. Each card includes:
+   * High-contrast QR code target encoding the exhibit URL
+   * Museum Branding (Nehru Science Centre / MuseXplore)
+   * Exhibit ID & Title
+   * Action prompt ("Scan to explore")
+
+---
+
+## 🔒 Privacy & Security
+
+* **100% Client-Side Processing**: Camera frames used for hand landmark tracking and gesture recognition are processed entirely in browser memory using WebGL/WASM.
+* **No Video Recording or Uploads**: Video streams are never recorded, cached, or transmitted to any server.
+* **On-Demand Camera Activation**: Front camera activates ONLY when the visitor explicitly turns on Gesture Control (🖐️) or ISL Mode (🤟), and shuts down immediately when turned off.
+
+---
+
+## 📚 Additional Documentation
+
+* 📖 **[AI_VISION_MODULE.md](AI_VISION_MODULE.md)**: Deep dive into the MediaPipe vision engine pipeline and gesture recognition algorithms.
+* 🎨 **[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)**: Color palettes, typography hierarchy, button states, and accessibility standards.
+* 📝 **[UPGRADE_SUMMARY.md](UPGRADE_SUMMARY.md)**: Breakdown of structural, UI, and performance enhancements.
+
+---
+
+**Developed for Nehru Science Centre, Mumbai** 🏛️✨
