@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import jsQR from 'jsqr';
 import { useNavigate } from 'react-router-dom';
+import { trackAnalyticsEvent } from '../services/api';
 
 /**
  * QRScanner — Camera-based QR code reader using jsQR (pure JS, no native deps).
@@ -63,6 +64,7 @@ export default function QRScanner({ onClose }) {
       if (exhibitId) {
         setStatus('success');
         stopCamera();
+        trackAnalyticsEvent('qr_scan', { exhibitId, source: 'in_app_scanner' });
         setTimeout(() => {
           onClose();
           navigate(`/exhibit/${exhibitId}`);

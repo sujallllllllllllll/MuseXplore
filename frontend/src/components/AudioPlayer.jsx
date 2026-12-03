@@ -2,6 +2,7 @@ import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
 import { useEffect } from 'react';
 import { useAICommand } from '../modules/ai/hooks/useAICommand.js';
 import { AI_COMMAND } from '../modules/ai/core/constants.js';
+import { trackAnalyticsEvent } from '../services/api';
 
 /* Animated waveform shown while audio is playing */
 function Waveform() {
@@ -74,7 +75,12 @@ export default function AudioPlayer({ text, lang, autoPlay = false }) {
       <div className="flex items-center gap-3 sm:gap-4 p-4 sm:p-5">
         {/* Play/Pause button */}
         <button
-          onClick={() => togglePlayPause(text, lang)}
+          onClick={() => {
+            if (!isActive && !isPaused) {
+              trackAnalyticsEvent('tts_play', { lang, source: 'audio_player' });
+            }
+            togglePlayPause(text, lang);
+          }}
           className={`relative flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-full font-bold text-lg sm:text-xl
             transition-all duration-300 transform active:scale-90 flex items-center justify-center
             ${isActive

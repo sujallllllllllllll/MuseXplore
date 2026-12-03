@@ -9,6 +9,9 @@ yarn-error.log*
 node_modules/
 backend/venv/
 backend/env/
+backend/cache/
+backend/data/*.db*
+backend/.env
 .env
 
 # Optional npm cache directory

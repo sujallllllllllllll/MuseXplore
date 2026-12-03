@@ -12,10 +12,7 @@ export default function Footer() {
           <Link to="/" className="text-primary-500 hover:text-primary-600 font-semibold transition-colors">
             MuseXplore
           </Link>
-          {' '}v2.0 ·{' '}
-          <Link to="/qr-codes" className="text-gray-400 dark:text-slate-600 hover:text-primary-500 transition-colors">
-            Staff Portal
-          </Link>
+          {' '}v2.1
         </p>
       </div>
     </footer>

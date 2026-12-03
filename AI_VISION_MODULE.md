@@ -79,10 +79,8 @@ frontend/src/modules/ai/
 ├── engines/
 │   ├── gesture/
 │   │   └── GestureEngine.js  # 21-landmark geometric gesture classifier
-│   ├── sign-language/
-│   │   └── SignLanguageEngine.js # ISL pattern classifier
-│   └── knn/
-│       └── KnnClassifier.js  # Translation/Scale invariant 3D KNN classifier
+│   └── sign-language/
+│       └── SignLanguageEngine.js # Rule-based ISL pattern classifier
 ├── hooks/
 │   └── useAICommand.js       # Subscription hook for React components
 ├── components/
@@ -95,16 +93,15 @@ frontend/src/modules/ai/
 
 ---
 
-## 🧪 Custom Machine Learning Laboratory (AI Lab)
+## 🧪 Planned Future Upgrade: Custom ML Classifier (KNN / TFLite)
 
-To demonstrate core ML implementation expertise, the application includes a dedicated **AI Training Laboratory (`/ai-training`)**.
+> **Status:** Planned enhancement (not yet implemented in the current build).
 
-### How it Works:
+To upgrade from rule-based landmark geometry to a trainable ML classifier:
 1. **Mathematical Representation:** MediaPipe extracts 21 coordinates $P_i = (x_i, y_i, z_i)$.
-2. **Translation Invariance:** The wrist point $P_0$ is set as the spatial origin. All joint locations are offset relative to the wrist: $P_i' = P_i - P_0$.
-3. **Scale Invariance:** The vector coordinates are normalized by dividing by the palm size, represented by the distance from the wrist to the middle finger MCP joint ($P_9$): $P_i'' = P_i' / ||P_9 - P_0||$.
-4. **KNN Classification:** When classifying, a **1-Nearest Neighbor (1-NN) Euclidean Distance Classifier** calculates the spatial similarity metric against trained template vectors. If the distance is below the threshold, classification is triggered with a confidence rating.
-5. **Interactive Training:** Users can capture landmark states in real-time, name the sign, save it to browser-level local storage, and immediately test its live classification output in the visualizer console.
+2. **Translation Invariance:** Offset all joint locations relative to the wrist $P_0$: $P_i' = P_i - P_0$.
+3. **Scale Invariance:** Normalize by palm size ($||P_9 - P_0||$): $P_i'' = P_i' / ||P_9 - P_0||$.
+4. **Classification:** Replace rule-based `classifySign()` in `SignLanguageEngine.js` with a 3D KNN or TFLite classifier trained on an ISL dataset without changing `CommandDispatcher.js` or `VisionContext.jsx`.
 
 ---
 

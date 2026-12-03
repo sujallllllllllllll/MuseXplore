@@ -1,168 +1,154 @@
 """
-MuseXplore — Backend API v2.0
-Serves exhibit data with multilingual support and server-side QR code generation.
+MuseXplore — Hardened Backend API v2.1
+SQLite persistence, staff JWT-style auth, disk-cached Neural TTS,
+branded QR generation, visitor analytics, and rate-limiting middleware.
 """
 
 from __future__ import annotations
-from fastapi import FastAPI, HTTPException, Query
+import io
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, StreamingResponse
-import json, os, io
-import qrcode
-from PIL import Image, ImageDraw, ImageFont
-from gtts import gTTS
-import edge_tts
 
-# Voice mappings for Microsoft Edge Neural TTS (Ultra-realistic Indian voices)
-EDGE_VOICE_MAP = {
-    "en": "en-IN-NeerjaNeural",
-    "hi": "hi-IN-SwaraNeural",
-    "mr": "mr-IN-AartiNeural",
-}
+import auth
+import database as db
+from config import settings
+from middleware import RateLimitMiddleware, SecurityAndTimingMiddleware
+from schemas import (
+    AnalyticsEventIn,
+    AnalyticsSummaryOut,
+    ExhibitCreate,
+    ExhibitListOut,
+    ExhibitOut,
+    ExhibitUpdate,
+    HealthResponse,
+    LoginRequest,
+    TokenResponse,
+)
+from services.qr_service import make_qr_png, validate_base_url
+from services.tts_service import count_cached_files, normalize_lang, synthesize_speech
 
-
-# ──────────────────────────────────────────────────────────────────────────────
-#  App setup
-# ──────────────────────────────────────────────────────────────────────────────
-app = FastAPI(
-    title="MuseXplore API",
-    version="2.0.0",
-    description="Backend for Nehru Science Centre interactive exhibit guide.",
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    settings.TTS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    db.init_db()
+    yield
+
+
+app = FastAPI(
+    title=settings.APP_TITLE,
+    version=settings.APP_VERSION,
+    description=settings.APP_DESCRIPTION,
+    lifespan=lifespan,
+)
+
+# Middleware order: Security/Timing wraps CORS & RateLimit
+app.add_middleware(SecurityAndTimingMiddleware)
+app.add_middleware(
+    RateLimitMiddleware,
+    max_requests=settings.RATE_LIMIT_REQUESTS,
+    window_seconds=settings.RATE_LIMIT_WINDOW_SECONDS,
+)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 
-DATA_PATH = os.path.join(os.path.dirname(__file__), "data", "exhibits.json")
-
 
 # ──────────────────────────────────────────────────────────────────────────────
-#  Data helpers  (reload on every request → edits take effect without restart)
-# ──────────────────────────────────────────────────────────────────────────────
-def load_exhibits() -> dict:
-    with open(DATA_PATH, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-
-# ──────────────────────────────────────────────────────────────────────────────
-#  Font helper  (tries common Windows / Linux paths, falls back to default)
-# ──────────────────────────────────────────────────────────────────────────────
-FONT_CANDIDATES = [
-    "C:/Windows/Fonts/arial.ttf",
-    "C:/Windows/Fonts/Arial.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "/System/Library/Fonts/Helvetica.ttc",
-]
-
-def load_font(size: int):
-    for path in FONT_CANDIDATES:
-        try:
-            return ImageFont.truetype(path, size)
-        except OSError:
-            continue
-    return ImageFont.load_default()
-
-
-# ──────────────────────────────────────────────────────────────────────────────
-#  QR code generation
-# ──────────────────────────────────────────────────────────────────────────────
-def make_qr_png(url: str, exhibit_id: str, exhibit_title: str) -> bytes:
-    """
-    Generate a branded QR code card as PNG bytes.
-
-    Uses the plain PIL image factory (no StyledPilImage) for maximum compatibility.
-    The QR code encodes `url` so any phone camera can open the exhibit page directly.
-    """
-    # ── 1. Generate QR ───────────────────────────────────────────────────────
-    qr = qrcode.QRCode(
-        version=None,
-        error_correction=qrcode.constants.ERROR_CORRECT_H,
-        box_size=10,
-        border=4,
-    )
-    qr.add_data(url)
-    qr.make(fit=True)
-
-    # Use plain make_image — guaranteed to work with any Pillow version
-    qr_img = qr.make_image(fill_color="#0d0d1a", back_color="white").convert("RGB")
-    qr_w, qr_h = qr_img.size   # always square
-
-    # ── 2. Build branded card ────────────────────────────────────────────────
-    PAD      = 32
-    HEADER_H = 64
-    FOOTER_H = 88
-    card_w   = qr_w + PAD * 2
-    card_h   = qr_h + PAD * 2 + HEADER_H + FOOTER_H
-
-    card = Image.new("RGB", (card_w, card_h), "#ffffff")
-    draw = ImageDraw.Draw(card)
-
-    # Fonts
-    font_lg  = load_font(20)
-    font_md  = load_font(14)
-    font_sm  = load_font(12)
-
-    # Header background
-    draw.rectangle([0, 0, card_w, HEADER_H], fill="#0d0d1a")
-
-    # Header text
-    draw.text((PAD, 14), "MuseXplore",            fill="#6366f1", font=font_lg)
-    draw.text((PAD, 40), "Nehru Science Centre",  fill="#94a3b8", font=font_sm)
-
-    # Paste QR on card
-    card.paste(qr_img, (PAD, HEADER_H + PAD))
-
-    # Footer
-    footer_y = HEADER_H + PAD + qr_h + PAD // 2
-    draw.rectangle([0, footer_y, card_w, card_h], fill="#f1f5f9")
-
-    # Accent line at top of footer
-    draw.rectangle([0, footer_y, card_w, footer_y + 4], fill="#6366f1")
-
-    title_label = exhibit_title[:38] + ("…" if len(exhibit_title) > 38 else "")
-    draw.text((PAD, footer_y + 10), f"EXHIBIT #{exhibit_id}", fill="#6366f1", font=font_md)
-    draw.text((PAD, footer_y + 34), title_label,              fill="#0d0d1a", font=font_lg)
-    draw.text((PAD, footer_y + 62), "Scan to explore",        fill="#64748b", font=font_sm)
-
-    # ── 3. Serialise to PNG bytes ────────────────────────────────────────────
-    buf = io.BytesIO()
-    card.save(buf, format="PNG")
-    return buf.getvalue()
-
-
-# ──────────────────────────────────────────────────────────────────────────────
-#  Routes
+#  Health & Auth
 # ──────────────────────────────────────────────────────────────────────────────
 @app.get("/")
 def root():
-    return {"status": "ok", "message": "MuseXplore API v2.0"}
+    return {"status": "ok", "message": f"{settings.APP_TITLE} v{settings.APP_VERSION}"}
 
 
-@app.get("/api/exhibits")
+@app.get("/health", response_model=HealthResponse)
+def health():
+    try:
+        exhibits_count = db.count_exhibits()
+        db_status = "ok"
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Database unavailable: {exc}") from exc
+
+    return HealthResponse(
+        status="ok",
+        version=settings.APP_VERSION,
+        database=db_status,
+        exhibits_count=exhibits_count,
+        tts_cached_files=count_cached_files(),
+    )
+
+
+@app.post("/api/auth/login", response_model=TokenResponse)
+def login(body: LoginRequest):
+    if not auth.verify_staff_credentials(body.username, body.password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password",
+        )
+    token = auth.create_access_token(subject=body.username)
+    return TokenResponse(
+        access_token=token,
+        expires_in=settings.TOKEN_TTL_SECONDS,
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  Exhibits (Public Read + Staff-Protected CRUD)
+# ──────────────────────────────────────────────────────────────────────────────
+@app.get("/api/exhibits", response_model=ExhibitListOut)
 def list_exhibits():
-    data = load_exhibits()
-    return {
-        "exhibits": [
-            {"id": e["id"], "title": e["content"]["en"]["title"], "image": e.get("image")}
-            for e in data["exhibits"]
-        ]
-    }
+    return {"exhibits": db.list_exhibits()}
 
 
-@app.get("/api/exhibits/{exhibit_id}")
+@app.get("/api/exhibits/{exhibit_id}", response_model=ExhibitOut)
 def get_exhibit(exhibit_id: str):
-    data = load_exhibits()
-    for e in data["exhibits"]:
-        if e["id"] == exhibit_id:
-            return e
-    raise HTTPException(status_code=404, detail=f"Exhibit '{exhibit_id}' not found")
+    exhibit = db.get_exhibit(exhibit_id)
+    if not exhibit:
+        raise HTTPException(status_code=404, detail=f"Exhibit '{exhibit_id}' not found")
+    return exhibit
 
 
+@app.post("/api/exhibits", response_model=ExhibitOut, status_code=status.HTTP_201_CREATED)
+def create_exhibit(body: ExhibitCreate, _staff=Depends(auth.require_staff)):
+    try:
+        return db.create_exhibit(body.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.put("/api/exhibits/{exhibit_id}", response_model=ExhibitOut)
+def update_exhibit(exhibit_id: str, body: ExhibitUpdate, _staff=Depends(auth.require_staff)):
+    updates = body.model_dump(exclude_unset=True)
+    updated = db.update_exhibit(exhibit_id, updates)
+    if not updated:
+        raise HTTPException(status_code=404, detail=f"Exhibit '{exhibit_id}' not found")
+    return updated
+
+
+@app.delete("/api/exhibits/{exhibit_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_exhibit(exhibit_id: str, _staff=Depends(auth.require_staff)):
+    if not db.delete_exhibit(exhibit_id):
+        raise HTTPException(status_code=404, detail=f"Exhibit '{exhibit_id}' not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  QR Code Generation
+# ──────────────────────────────────────────────────────────────────────────────
 @app.get("/api/exhibits/{exhibit_id}/qr")
 def get_exhibit_qr(
     exhibit_id: str,
@@ -171,22 +157,22 @@ def get_exhibit_qr(
         description="Frontend base URL. QR code will encode: {base_url}/exhibit/{id}",
     ),
 ):
-    """
-    Returns a branded PNG QR code for the given exhibit.
-    The QR code encodes the exhibit page URL so any phone camera opens it directly.
-    """
-    data = load_exhibits()
-    exhibit = next((e for e in data["exhibits"] if e["id"] == exhibit_id), None)
+    exhibit = db.get_exhibit(exhibit_id)
     if not exhibit:
         raise HTTPException(status_code=404, detail=f"Exhibit '{exhibit_id}' not found")
 
-    exhibit_url = f"{base_url.rstrip('/')}/exhibit/{exhibit_id}"
-    title       = exhibit["content"]["en"]["title"]
+    try:
+        clean_base = validate_base_url(base_url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    exhibit_url = f"{clean_base}/exhibit/{exhibit_id}"
+    title = exhibit["content"]["en"]["title"]
 
     try:
         png_bytes = make_qr_png(exhibit_url, exhibit_id, title)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"QR generation failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"QR generation failed: {exc}") from exc
 
     return Response(
         content=png_bytes,
@@ -200,83 +186,79 @@ def get_exhibit_qr(
 
 @app.get("/api/qr-codes")
 def list_all_qr_codes(
+    request: Request,
     base_url: str = Query(default="http://localhost:5173"),
 ):
-    """Lists all exhibits with their QR code image URLs and exhibit page URLs."""
-    data     = load_exhibits()
-    api_base = "http://localhost:8000"
+    try:
+        clean_base = validate_base_url(base_url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    api_base = (settings.API_BASE_URL or str(request.base_url)).rstrip("/")
+    exhibits = db.list_exhibits()
     return {
-        "base_url": base_url,
+        "base_url": clean_base,
         "exhibits": [
             {
-                "id":           e["id"],
-                "title":        e["content"]["en"]["title"],
-                "exhibit_url":  f"{base_url.rstrip('/')}/exhibit/{e['id']}",
-                "qr_image_url": f"{api_base}/api/exhibits/{e['id']}/qr?base_url={base_url}",
+                "id": e["id"],
+                "title": e["title"],
+                "exhibit_url": f"{clean_base}/exhibit/{e['id']}",
+                "qr_image_url": f"{api_base}/api/exhibits/{e['id']}/qr?base_url={clean_base}",
             }
-            for e in data["exhibits"]
+            for e in exhibits
         ],
     }
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-#  Multilingual Text-to-Speech (TTS) Endpoint
+#  Multilingual Text-to-Speech (TTS) with Disk Cache
 # ──────────────────────────────────────────────────────────────────────────────
 @app.get("/api/tts")
 async def generate_tts(
     text: str = Query(..., description="Text content to convert to speech"),
     lang: str = Query(default="en", description="Language code: en, hi, mr"),
 ):
-    """
-    Generates high-quality, ultra-realistic Neural MP3 audio for exhibit text.
-    Primary Engine: Microsoft Edge Neural AI Voices (en-IN-NeerjaNeural, hi-IN-SwaraNeural, mr-IN-AartiNeural).
-    Fallback Engine: Google TTS (gTTS).
-    """
-    if not text.strip():
+    cleaned_text = text.strip()
+    if not cleaned_text:
         raise HTTPException(status_code=400, detail="Text cannot be empty")
-
-    target_lang = lang.lower()
-    voice = EDGE_VOICE_MAP.get(target_lang, "en-IN-NeerjaNeural")
-
-    # 1. Primary: Try Microsoft Edge Neural TTS (Ultra-realistic human AI voices)
-    try:
-        mp3_fp = io.BytesIO()
-        communicate = edge_tts.Communicate(text, voice)
-        async for chunk in communicate.stream():
-            if chunk["type"] == "audio":
-                mp3_fp.write(chunk["data"])
-        
-        mp3_fp.seek(0)
-        return StreamingResponse(
-            mp3_fp,
-            media_type="audio/mpeg",
-            headers={
-                "Content-Disposition": f'inline; filename="narration-{target_lang}-neural.mp3"',
-                "Cache-Control": "public, max-age=86400",
-            },
+    if len(cleaned_text) > settings.TTS_MAX_CHARS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Text exceeds maximum length of {settings.TTS_MAX_CHARS} characters",
         )
-    except Exception as edge_err:
-        print(f"⚠️ Edge Neural TTS failed: {edge_err}. Falling back to gTTS...")
-        
-        # 2. Fallback: gTTS (Google Translate voice)
-        try:
-            tts_lang = "mr" if target_lang == "mr" else ("hi" if target_lang == "hi" else "en")
-            tts = gTTS(text=text, lang=tts_lang, slow=False)
-            fallback_fp = io.BytesIO()
-            tts.write_to_fp(fallback_fp)
-            fallback_fp.seek(0)
 
-            return StreamingResponse(
-                fallback_fp,
-                media_type="audio/mpeg",
-                headers={
-                    "Content-Disposition": f'inline; filename="narration-{target_lang}-gtts.mp3"',
-                    "Cache-Control": "public, max-age=3600",
-                },
-            )
-        except Exception as gtts_err:
-            raise HTTPException(
-                status_code=500,
-                detail=f"TTS synthesis failed on all engines: Edge ({edge_err}), gTTS ({gtts_err})",
-            )
+    target_lang = normalize_lang(lang)
+    try:
+        audio_bytes, engine, cache_hit = await synthesize_speech(cleaned_text, target_lang)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
+    return StreamingResponse(
+        io.BytesIO(audio_bytes),
+        media_type="audio/mpeg",
+        headers={
+            "Content-Disposition": f'inline; filename="narration-{target_lang}-{engine}.mp3"',
+            "Cache-Control": "public, max-age=86400",
+            "X-TTS-Engine": engine,
+            "X-TTS-Cache": "HIT" if cache_hit else "MISS",
+        },
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  Visitor & AI Telemetry Analytics
+# ──────────────────────────────────────────────────────────────────────────────
+@app.post("/api/analytics/events", status_code=status.HTTP_202_ACCEPTED)
+def track_analytics_event(body: AnalyticsEventIn):
+    db.record_analytics_event(
+        event_type=body.event_type,
+        exhibit_id=body.exhibit_id,
+        lang=body.lang,
+        source=body.source,
+    )
+    return {"status": "recorded"}
+
+
+@app.get("/api/analytics/summary", response_model=AnalyticsSummaryOut)
+def analytics_summary(_staff=Depends(auth.require_staff)):
+    return db.get_analytics_summary()

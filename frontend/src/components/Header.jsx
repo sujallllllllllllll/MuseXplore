@@ -1,11 +1,9 @@
 import AccessibilityBar from './AccessibilityBar';
 import AITogglePanel from '../modules/ai/components/AITogglePanel.jsx';
 import GestureToast from '../modules/ai/components/GestureToast.jsx';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 export default function Header() {
-  const location = useLocation();
-
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 glass">
@@ -28,21 +26,6 @@ export default function Header() {
                 Interactive Exhibit Guide
               </span>
             </div>
-          </Link>
-
-          {/* Staff QR link — subtle nav item */}
-          <Link
-            to="/qr-codes"
-            className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold
-              transition-all duration-200 ml-auto mr-3
-              ${location.pathname === '/qr-codes'
-                ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
-                : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800'
-              }`}
-            title="Staff QR Code Management"
-          >
-            <span>🔲</span>
-            <span>QR Codes</span>
           </Link>
 
           {/* AI Interaction Mode Toggle */}

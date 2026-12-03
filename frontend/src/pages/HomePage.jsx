@@ -159,20 +159,10 @@ export default function HomePage() {
           )}
         </section>
 
-        {/* ── Staff Link ── */}
+        {/* ── Attribution ── */}
         <div className="text-center space-y-2 pt-4">
           <p className="text-xs text-gray-400 dark:text-slate-500">Powered by MuseXplore</p>
           <p className="text-xs text-gray-400 dark:text-slate-500">Nehru Science Centre, Mumbai</p>
-          <Link
-            to="/qr-codes"
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold
-              text-gray-400 dark:text-slate-600
-              hover:text-primary-500 dark:hover:text-primary-400
-              transition-colors duration-200 mt-1"
-          >
-            <span>🔲</span>
-            <span>Staff: Manage QR Codes</span>
-          </Link>
         </div>
 
       </div>

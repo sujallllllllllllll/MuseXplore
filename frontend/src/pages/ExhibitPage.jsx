@@ -1,6 +1,6 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { fetchExhibit, fetchExhibitList } from '../services/api';
+import { fetchExhibit, fetchExhibitList, trackAnalyticsEvent } from '../services/api';
 import { useAccessibility } from '../context/AccessibilityContext';
 import LanguageSelector from '../components/LanguageSelector';
 import AudioPlayer from '../components/AudioPlayer';
@@ -42,16 +42,23 @@ export default function ExhibitPage() {
 
   // ── AI Command Handlers ─────────────────────────────────────────────────
   useAICommand(AI_COMMAND.NEXT_EXHIBIT, useCallback(() => {
-    if (nextExhibitRef.current) nextExhibitRef.current();
-  }, []));
+    if (nextExhibitRef.current) {
+      trackAnalyticsEvent('ai_command', { exhibitId: id, lang, source: 'next_exhibit' });
+      nextExhibitRef.current();
+    }
+  }, [id, lang]));
 
   useAICommand(AI_COMMAND.PREV_EXHIBIT, useCallback(() => {
-    if (prevExhibitRef.current) prevExhibitRef.current();
-  }, []));
+    if (prevExhibitRef.current) {
+      trackAnalyticsEvent('ai_command', { exhibitId: id, lang, source: 'prev_exhibit' });
+      prevExhibitRef.current();
+    }
+  }, [id, lang]));
 
   useAICommand(AI_COMMAND.GO_HOME, useCallback(() => {
+    trackAnalyticsEvent('ai_command', { exhibitId: id, lang, source: 'go_home' });
     navigate('/');
-  }, [navigate]));
+  }, [navigate, id, lang]));
 
   const LANGUAGES = ['en', 'hi', 'mr'];
   useAICommand(AI_COMMAND.OPEN_LANGUAGE, useCallback(() => {
@@ -81,6 +88,9 @@ export default function ExhibitPage() {
           setExhibit(exData);
           setAllExhibits(listData.exhibits || []);
           setFromCache(!!exData._fromCache);
+          if (!exData._fromCache) {
+            trackAnalyticsEvent('exhibit_view', { exhibitId: id, lang, source: 'web' });
+          }
           // Trigger staggered fade after data arrives
           setTimeout(() => setVisible(true), 50);
         }
