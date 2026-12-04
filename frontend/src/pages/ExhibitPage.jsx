@@ -9,6 +9,8 @@ import ErrorState from '../components/ErrorState';
 import { useAICommand } from '../modules/ai/hooks/useAICommand.js';
 import { AI_COMMAND } from '../modules/ai/core/constants.js';
 
+const LANGUAGES = ['en', 'hi', 'mr'];
+
 /* ── Category tag heuristic ── */
 function getCategoryTag(title) {
   const t = title?.toLowerCase() || '';
@@ -34,11 +36,25 @@ export default function ExhibitPage() {
   const [imgError, setImgError] = useState(false);
   const [visible, setVisible] = useState(false);
   const [showLightbox, setShowLightbox] = useState(false);
-  const [showLangSelector, setShowLangSelector] = useState(false);
 
   // Refs for AI command handlers — stable references prevent stale closures
   const nextExhibitRef = useRef(null);
   const prevExhibitRef = useRef(null);
+  const langRef = useRef(lang);
+
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
+
+  useEffect(() => {
+    const currentIndex = allExhibits.findIndex((exhibitItem) => String(exhibitItem.id) === String(id));
+    const previous = currentIndex > 0 ? allExhibits[currentIndex - 1] : null;
+    const next = currentIndex !== -1 && currentIndex < allExhibits.length - 1
+      ? allExhibits[currentIndex + 1]
+      : null;
+    nextExhibitRef.current = next ? () => navigate(`/exhibit/${next.id}`) : null;
+    prevExhibitRef.current = previous ? () => navigate(`/exhibit/${previous.id}`) : null;
+  }, [allExhibits, id, navigate]);
 
   // ── AI Command Handlers ─────────────────────────────────────────────────
   useAICommand(AI_COMMAND.NEXT_EXHIBIT, useCallback(() => {
@@ -60,7 +76,6 @@ export default function ExhibitPage() {
     navigate('/');
   }, [navigate, id, lang]));
 
-  const LANGUAGES = ['en', 'hi', 'mr'];
   useAICommand(AI_COMMAND.OPEN_LANGUAGE, useCallback(() => {
     setLang((currentLang) => {
       const idx = LANGUAGES.indexOf(currentLang);
@@ -89,7 +104,7 @@ export default function ExhibitPage() {
           setAllExhibits(listData.exhibits || []);
           setFromCache(!!exData._fromCache);
           if (!exData._fromCache) {
-            trackAnalyticsEvent('exhibit_view', { exhibitId: id, lang, source: 'web' });
+            trackAnalyticsEvent('exhibit_view', { exhibitId: id, lang: langRef.current, source: 'web' });
           }
           // Trigger staggered fade after data arrives
           setTimeout(() => setVisible(true), 50);
@@ -125,10 +140,6 @@ export default function ExhibitPage() {
   const currentIndex = allExhibits.findIndex(e => String(e.id) === String(id));
   const prevExhibit = currentIndex > 0 ? allExhibits[currentIndex - 1] : null;
   const nextExhibit = currentIndex !== -1 && currentIndex < allExhibits.length - 1 ? allExhibits[currentIndex + 1] : null;
-
-  // Wire AI command refs to actual navigation after data is available
-  nextExhibitRef.current = nextExhibit ? () => navigate(`/exhibit/${nextExhibit.id}`) : null;
-  prevExhibitRef.current = prevExhibit ? () => navigate(`/exhibit/${prevExhibit.id}`) : null;
 
   return (
     <div className={`pb-32 transition-all duration-700 ease-out ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>

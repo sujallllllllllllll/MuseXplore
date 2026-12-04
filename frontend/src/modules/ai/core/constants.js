@@ -49,11 +49,9 @@ export const INFERENCE_INTERVAL_MS = Math.floor(1000 / INFERENCE_FPS);
 export const GESTURE_COOLDOWN_MS = 1200;     // Min ms between two gesture commands
 export const GESTURE_STABILITY_FRAMES = 3;   // Frames a gesture must persist before firing
 
-// ── Landmark Geometry Thresholds ──────────────────────────────────────────────
-export const FINGER_EXTENSION_THRESHOLD = 0.05;
-export const SWIPE_VELOCITY_THRESHOLD = 0.02;   // Wrist X delta per frame to count as a swipe (tuned for natural movement)
+// ── Gesture Classification ────────────────────────────────────────────────────
+export const GESTURE_MIN_CONFIDENCE = 0.7;
 export const SWIPE_WINDOW_FRAMES = 6;            // Rolling frame window for swipe tracking
-export const MIN_CONFIDENCE = 0.6;               // Minimum MediaPipe world landmark confidence
 
 // ── Camera ────────────────────────────────────────────────────────────────────
 export const CAMERA_CONSTRAINTS = {
@@ -67,9 +65,9 @@ export const CAMERA_CONSTRAINTS = {
 
 // ── MediaPipe ─────────────────────────────────────────────────────────────────
 export const MEDIAPIPE_WASM_PATH =
-  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm';
-export const HAND_LANDMARKER_MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm';
+export const GESTURE_RECOGNIZER_MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
 export const MAX_HANDS = 1;   // Only track one hand for clarity
 
 // ── MediaPipe Hand Landmark Indices ──────────────────────────────────────────

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The **Unified AI Vision Subsystem** introduces contactless, accessible interaction to **MuseXplore** via **Gesture-Based Interaction** and **Indian Sign Language (ISL) Recognition**.
+The **Unified AI Vision Subsystem** introduces contactless interaction to **MuseXplore** via gesture controls and an experimental ISL mode.
 
 Designed with **Clean Architecture** and **SOLID principles**, the module is completely decoupled from the existing app architecture. It executes **100% client-side** inside the browser using Google MediaPipe Tasks Vision (WASM + WebGL GPU acceleration), requiring **zero paid APIs, zero backend inference, and zero server costs**.
 
@@ -11,7 +11,7 @@ Designed with **Clean Architecture** and **SOLID principles**, the module is com
 ## Key Features
 
 ### 🖐️ 1. Gesture-Based Interaction
-Enables visitors to navigate exhibits and control playback without touching the screen. Uses deterministic 3D hand landmark geometry.
+Enables visitors to navigate exhibits and control playback without touching the screen. Static poses use MediaPipe's pretrained canned-gesture classifier; swipe navigation uses hand-landmark movement.
 
 | Gesture | Hand Pose | Application Action |
 | :--- | :--- | :--- |
@@ -22,15 +22,8 @@ Enables visitors to navigate exhibits and control playback without touching the 
 | **Swipe Right** | Wrist moving right horizontally | → Next Exhibit |
 | **Swipe Left** | Wrist moving left horizontally | ← Previous Exhibit |
 
-### 🤟 2. Indian Sign Language (ISL) Recognition
-Provides inclusive interaction for visitors with hearing or speech impairments using ISL-inspired landmark pattern matching.
-
-| ISL Sign | Landmark Pattern | Application Action |
-| :--- | :--- | :--- |
-| **Point** | Index finger pointing up | 🌐 Open Language Selector |
-| **Stop** | Open palm facing camera | ⏸ Pause Audio Guide |
-| **Thumbs Up** | Thumb extended up | 🏠 Go Home |
-| **Wave** | Open palm with horizontal wave | → Next Exhibit |
+### 🤟 2. Experimental ISL Mode
+The existing ISL interaction remains available, but its bundled classifier has no reviewed samples and has not been validated for reliable Indian Sign Language recognition. Treat it as experimental until an appropriate dataset is supplied and evaluated with knowledgeable signers.
 
 ---
 
@@ -40,7 +33,7 @@ Provides inclusive interaction for visitors with hearing or speech impairments u
 Camera Stream (getUserMedia)
           │
           ▼
-MediaPipe Hand Landmarker (Single WASM Instance)
+MediaPipe Gesture Recognizer (Single WASM Instance)
           │
           ▼
 21 Hand Landmarks (3D Coordinates)
@@ -48,7 +41,7 @@ MediaPipe Hand Landmarker (Single WASM Instance)
           ├──────────────────────────┐
           ▼                          ▼
   Gesture Engine             Sign Language Engine
-(Rule-Based Geometry)       (Landmark Pattern/ML)
+(Pretrained MediaPipe)      (Experimental KNN)
           │                          │
           └───────────┬──────────────┘
                       ▼
@@ -60,7 +53,7 @@ MediaPipe Hand Landmarker (Single WASM Instance)
 
 ### Architecture Highlights
 1. **Single Camera Stream & Model Instance:** Front camera captures frames once; MediaPipe extracts 21 landmarks once per frame (12 FPS throttled). Both engines reuse the same landmark array.
-2. **Lazy Loading:** `@mediapipe/tasks-vision` and WASM binaries are imported dynamically (`await import(...)`) ONLY when a user turns on Gesture or ISL mode. Initial bundle impact is 0 KB.
+2. **Lazy Loading:** `@mediapipe/tasks-vision` and WASM binaries are imported dynamically (`await import(...)`) only when a user turns on Gesture or ISL mode.
 3. **Decoupled Command Bus:** Engines publish `AI_COMMAND` events (`PLAY_AUDIO`, `NEXT_EXHIBIT`, etc.) to `CommandDispatcher.js`. The AI subsystem has zero direct dependency on React, routing, or speech synthesis APIs.
 4. **Debounce & Cooldown Buffer:** Built-in `1200ms` cooldown per command + 3-frame stability confirmation prevents double-triggering or false positives.
 5. **Page Visibility Protection:** Automatically pauses inference loops when the browser tab is hidden, saving battery and CPU.
@@ -74,13 +67,13 @@ frontend/src/modules/ai/
 ├── core/
 │   ├── constants.js          # Config parameters, thresholds, landmark indices
 │   ├── CameraService.js      # getUserMedia lifecycle for front camera
-│   ├── MediaPipeService.js   # Lazy singleton loader for HandLandmarker
+│   ├── MediaPipeService.js   # Lazy singleton loader for GestureRecognizer
 │   └── CommandDispatcher.js  # Pub/Sub event bus with cooldown enforcer
 ├── engines/
 │   ├── gesture/
-│   │   └── GestureEngine.js  # 21-landmark geometric gesture classifier
+│   │   └── GestureEngine.js  # Pretrained static labels and temporal swipe detection
 │   └── sign-language/
-│       └── SignLanguageEngine.js # Rule-based ISL pattern classifier
+│       └── SignLanguageEngine.js # Experimental classifier; no reviewed samples bundled
 ├── hooks/
 │   └── useAICommand.js       # Subscription hook for React components
 ├── components/
@@ -93,15 +86,15 @@ frontend/src/modules/ai/
 
 ---
 
-## 🧪 Planned Future Upgrade: Custom ML Classifier (KNN / TFLite)
+## 🧪 Classifier Status: KNN / TFLite
 
-> **Status:** Planned enhancement (not yet implemented in the current build).
+> **Status:** Gesture controls use MediaPipe's pretrained canned-gesture classifier. KNN support remains for ISL, but the bundled model contains no reviewed samples, so ISL recognition is unvalidated.
 
-To upgrade from rule-based landmark geometry to a trainable ML classifier:
+To improve ISL recognition in a future release:
 1. **Mathematical Representation:** MediaPipe extracts 21 coordinates $P_i = (x_i, y_i, z_i)$.
 2. **Translation Invariance:** Offset all joint locations relative to the wrist $P_0$: $P_i' = P_i - P_0$.
 3. **Scale Invariance:** Normalize by palm size ($||P_9 - P_0||$): $P_i'' = P_i' / ||P_9 - P_0||$.
-4. **Classification:** Replace rule-based `classifySign()` in `SignLanguageEngine.js` with a 3D KNN or TFLite classifier trained on an ISL dataset without changing `CommandDispatcher.js` or `VisionContext.jsx`.
+4. **Classification:** Train and validate a KNN or TFLite model with reviewed ISL examples before relying on its predictions.
 
 ---
 
@@ -114,7 +107,7 @@ To upgrade from rule-based landmark geometry to a trainable ML classifier:
    npm run dev
    ```
 2. Open `https://localhost:5173` (or local IP on mobile).
-3. In the header bar, click **Gesture** (🖐️) or **ISL** (🤟).
+3. In the header bar, click **Gesture** (🖐️) or experimental **ISL** (🤟).
 4. Allow front camera permissions when prompted.
 5. Open an exhibit page (e.g., `/exhibit/1`).
 6. Perform any of the supported gestures in front of the front camera:

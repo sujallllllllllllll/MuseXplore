@@ -9,8 +9,6 @@
  */
 
 import { createPortal } from 'react-dom';
-import { GESTURE } from '../core/constants.js';
-import { ISL_SIGN } from '../engines/sign-language/SignLanguageEngine.js';
 
 const GESTURE_ITEMS = [
   { emoji: '🖐️', name: 'Open Palm', action: 'Play Audio Guide', desc: 'Raise your hand with fingers fully spread' },
@@ -59,6 +57,11 @@ export default function AIHelpModal({ mode, onClose }) {
             <p className="text-[11px] text-gray-500 dark:text-slate-400 mt-0.5">
               Hold your hand 1–2 feet from the front camera.
             </p>
+            {!isGesture && (
+              <p className="mt-2 max-w-sm text-[11px] leading-4 text-amber-700 dark:text-amber-300">
+                The bundled classifier has no verified ISL dataset, so sign recognition may be unreliable.
+              </p>
+            )}
           </div>
           <button
             onClick={onClose}

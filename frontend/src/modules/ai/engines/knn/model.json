@@ -1,0 +1,6 @@
+{
+  "featureVersion": 1,
+  "featureCount": 78,
+  "algorithm": "euclidean-knn",
+  "samples": []
+}

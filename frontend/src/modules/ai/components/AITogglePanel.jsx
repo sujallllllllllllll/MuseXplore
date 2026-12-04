@@ -19,7 +19,7 @@ const MODES = [
     id: 'sign_language',
     label: 'ISL',
     icon: '🤟',
-    desc: 'Indian Sign Language',
+    desc: 'Experimental; sign recognition has not been validated',
   },
 ];
 
@@ -36,10 +36,6 @@ export default function AITogglePanel() {
     // Only auto-popup if transitioning FROM 'none' TO an active mode
     if (wasNone && mode !== VISION_MODE.NONE) {
       setShowHelp(true);
-    }
-    // When mode goes back to none, just close it
-    if (mode === VISION_MODE.NONE) {
-      setShowHelp(false);
     }
   }, [mode, VISION_MODE.NONE]);
 
@@ -97,13 +93,16 @@ export default function AITogglePanel() {
 
         {/* Dynamic Help Button — displayed only when an AI mode is active */}
         {mode !== VISION_MODE.NONE && (
-          <button
-            onClick={() => setShowHelp(true)}
-            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-gray-200 dark:hover:bg-slate-700 text-xs font-black transition-colors"
-            title="Show guide"
-          >
-            ❓
-          </button>
+          <>
+            <button
+              onClick={() => setShowHelp(true)}
+              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-gray-200 dark:hover:bg-slate-700 text-xs font-black transition-colors"
+              title="Show guide"
+              aria-label="Show AI guide"
+            >
+              ❓
+            </button>
+          </>
         )}
 
         {/* Error badge */}
@@ -118,7 +117,7 @@ export default function AITogglePanel() {
       </div>
 
       {/* Interactive Help Modal */}
-      {showHelp && (
+      {showHelp && mode !== VISION_MODE.NONE && (
         <AIHelpModal mode={mode} onClose={() => setShowHelp(false)} />
       )}
     </>

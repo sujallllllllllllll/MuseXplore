@@ -1,10 +1,10 @@
 /**
- * MediaPipeService — Singleton HandLandmarker Loader
+ * MediaPipeService — Singleton GestureRecognizer Loader
  *
  * Responsibilities:
  *  - Lazily import @mediapipe/tasks-vision ONLY when AI mode is enabled
- *  - Initialize a singleton HandLandmarker instance shared by all engines
- *  - Detect 21 hand landmarks from a single video frame
+ *  - Initialize a singleton GestureRecognizer instance shared by all engines
+ *  - Detect hand landmarks and pretrained canned gestures from each video frame
  *  - Tear down cleanly to free WASM memory
  *
  * LAZY LOADING: This module is not imported at app startup.
@@ -14,21 +14,22 @@
 
 import {
   MEDIAPIPE_WASM_PATH,
-  HAND_LANDMARKER_MODEL_URL,
+  GESTURE_RECOGNIZER_MODEL_URL,
+  GESTURE_MIN_CONFIDENCE,
   MAX_HANDS,
 } from './constants.js';
 
-/** @type {import('@mediapipe/tasks-vision').HandLandmarker | null} */
-let handLandmarker = null;
+/** @type {import('@mediapipe/tasks-vision').GestureRecognizer | null} */
+let gestureRecognizer = null;
 let isInitializing = false;
 
 /**
- * Initializes the HandLandmarker singleton.
+ * Initializes the GestureRecognizer singleton.
  * Safe to call multiple times — will only initialize once.
  * @returns {Promise<void>}
  */
 export async function initMediaPipe() {
-  if (handLandmarker) return;  // Already initialized
+  if (gestureRecognizer) return;
   if (isInitializing) {
     // Wait for the existing initialization to complete
     await new Promise((resolve) => {
@@ -42,20 +43,23 @@ export async function initMediaPipe() {
   isInitializing = true;
   try {
     // Dynamic import — WASM is only loaded when this function is called
-    const { HandLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision');
+    const { GestureRecognizer, FilesetResolver } = await import('@mediapipe/tasks-vision');
 
     const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_PATH);
 
-    handLandmarker = await HandLandmarker.createFromOptions(vision, {
+    gestureRecognizer = await GestureRecognizer.createFromOptions(vision, {
       baseOptions: {
-        modelAssetPath: HAND_LANDMARKER_MODEL_URL,
-        delegate: 'GPU',  // Use WebGL GPU acceleration; falls back to CPU automatically
+        modelAssetPath: GESTURE_RECOGNIZER_MODEL_URL,
+        delegate: 'GPU',
       },
       runningMode: 'VIDEO',
       numHands: MAX_HANDS,
       minHandDetectionConfidence: 0.6,
       minHandPresenceConfidence: 0.6,
       minTrackingConfidence: 0.5,
+      cannedGesturesClassifierOptions: {
+        scoreThreshold: GESTURE_MIN_CONFIDENCE,
+      },
     });
   } finally {
     isInitializing = false;
@@ -63,38 +67,32 @@ export async function initMediaPipe() {
 }
 
 /**
- * Detects hand landmarks from a single video frame.
+ * Detects hand landmarks and gestures from a single video frame.
  * Must call initMediaPipe() before this.
- *
- * Passes imageWidth/imageHeight to suppress the MediaPipe
- * "Using NORM_RECT without IMAGE_DIMENSIONS" warning.
  *
  * @param {HTMLVideoElement} videoElement
  * @param {number} timestampMs - Current timestamp in milliseconds
- * @returns {import('@mediapipe/tasks-vision').HandLandmarkerResult | null}
+ * @returns {import('@mediapipe/tasks-vision').GestureRecognizerResult | null}
  */
 export function detectLandmarks(videoElement, timestampMs) {
-  if (!handLandmarker) return null;
+  if (!gestureRecognizer) return null;
   if (videoElement.readyState < 2) return null; // Video not ready
 
   try {
-    return handLandmarker.detectForVideo(videoElement, timestampMs, {
-      imageWidth: videoElement.videoWidth,
-      imageHeight: videoElement.videoHeight,
-    });
+    return gestureRecognizer.recognizeForVideo(videoElement, timestampMs);
   } catch {
     return null;
   }
 }
 
 /**
- * Releases the HandLandmarker and frees WASM memory.
+ * Releases the GestureRecognizer and frees WASM memory.
  * Call this when the user disables AI mode.
  */
 export function destroyMediaPipe() {
-  if (handLandmarker) {
-    handLandmarker.close();
-    handLandmarker = null;
+  if (gestureRecognizer) {
+    gestureRecognizer.close();
+    gestureRecognizer = null;
   }
 }
 
@@ -103,5 +101,5 @@ export function destroyMediaPipe() {
  * @returns {boolean}
  */
 export function isMediaPipeReady() {
-  return handLandmarker !== null;
+  return gestureRecognizer !== null;
 }

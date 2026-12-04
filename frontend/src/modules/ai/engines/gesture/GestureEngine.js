@@ -1,163 +1,121 @@
-/**
- * GestureEngine — Rule-Based Gesture Recognition
- *
- * Responsibilities:
- *  - Accept 21 MediaPipe hand landmarks for the current frame
- *  - Apply pure geometric math to classify the hand pose
- *  - Track wrist movement over a rolling window for swipe detection
- *  - Return a GESTURE constant or GESTURE.NONE if nothing is detected
- *
- * This file contains ZERO React, ZERO DOM manipulation, ZERO side effects.
- * It is a pure function that maps landmarks → gesture label.
- *
- * HOW LANDMARK GEOMETRY WORKS:
- *  MediaPipe gives us 21 (x, y, z) points on the hand.
- *  All coordinates are normalized 0.0–1.0 relative to the video frame.
- *  - x: 0 = left edge, 1 = right edge
- *  - y: 0 = top edge, 1 = bottom edge (INVERTED from intuition!)
- *  - z: depth relative to wrist (not used here)
- *
- *  A finger is "extended" if its tip's Y coord is LESS than its PIP joint's Y
- *  (tip is higher on screen = smaller Y value in normalized coords).
- */
+import {
+  GESTURE,
+  GESTURE_MIN_CONFIDENCE,
+  GESTURE_STABILITY_FRAMES,
+  LM,
+  SWIPE_WINDOW_FRAMES,
+} from '../../core/constants.js';
 
-import { GESTURE, LM, FINGER_EXTENSION_THRESHOLD, SWIPE_VELOCITY_THRESHOLD, SWIPE_WINDOW_FRAMES } from '../../core/constants.js';
+const SWIPE_MIN_PALM_DISPLACEMENT = 0.55;
+const SWIPE_MIN_DIRECTIONAL_RATIO = 0.7;
+const wristHistory = [];
+let swipeLabel = GESTURE.NONE;
+let swipeFramesRemaining = 0;
 
-// Rolling wrist X position history for swipe detection
-const wristXHistory = [];
+const PRETRAINED_GESTURE_LABELS = {
+  Closed_Fist: GESTURE.CLOSED_FIST,
+  Open_Palm: GESTURE.OPEN_PALM,
+  Thumb_Up: GESTURE.THUMBS_UP,
+  Victory: GESTURE.VICTORY,
+};
 
-/**
- * Returns true if the specified finger is extended.
- * Uses: tip.y < pip.y - threshold
- *
- * @param {Array<{x:number,y:number,z:number}>} lm - 21 landmarks array
- * @param {number} tipIdx - Landmark index of the fingertip
- * @param {number} pipIdx - Landmark index of the PIP joint
- * @returns {boolean}
- */
-function isFingerExtended(lm, tipIdx, pipIdx) {
-  return lm[tipIdx].y < lm[pipIdx].y - FINGER_EXTENSION_THRESHOLD;
+function poseResult(label, confidence) {
+  return { label, candidate: label, confidence, distance: null, neighbors: [] };
 }
 
-/**
- * Returns true if thumb is extended upward (tip Y much less than IP joint Y).
- * We use the CMC as the base for a more reliable thumb check.
- * @param {Array<{x:number,y:number,z:number}>} lm
- * @returns {boolean}
- */
-function isThumbExtended(lm) {
-  return lm[LM.THUMB_TIP].y < lm[LM.THUMB_IP].y - FINGER_EXTENSION_THRESHOLD;
+function classifyStaticGesture(categories) {
+  if (!Array.isArray(categories)) return null;
+
+  const bestMatch = categories.reduce((best, category) => {
+    if (
+      !category ||
+      typeof category.categoryName !== 'string' ||
+      !Number.isFinite(category.score) ||
+      !PRETRAINED_GESTURE_LABELS[category.categoryName] ||
+      category.score < GESTURE_MIN_CONFIDENCE
+    ) {
+      return best;
+    }
+    return !best || category.score > best.score ? category : best;
+  }, null);
+
+  if (!bestMatch) return null;
+  return poseResult(PRETRAINED_GESTURE_LABELS[bestMatch.categoryName], bestMatch.score);
 }
 
-/**
- * ─── Static Gesture Classifiers ───────────────────────────────────────────────
- */
+function swipeResult() {
+  return { label: swipeLabel, candidate: swipeLabel, confidence: 1, distance: 0, neighbors: [] };
+}
 
-function isOpenPalm(lm) {
-  // All 4 fingers extended, thumb also extended
-  return (
-    isFingerExtended(lm, LM.INDEX_TIP, LM.INDEX_PIP) &&
-    isFingerExtended(lm, LM.MIDDLE_TIP, LM.MIDDLE_PIP) &&
-    isFingerExtended(lm, LM.RING_TIP, LM.RING_PIP) &&
-    isFingerExtended(lm, LM.PINKY_TIP, LM.PINKY_PIP) &&
-    isThumbExtended(lm)
+function detectSwipe(landmarks) {
+  const palmScale = Math.hypot(
+    landmarks[LM.MIDDLE_MCP].x - landmarks[LM.WRIST].x,
+    landmarks[LM.MIDDLE_MCP].y - landmarks[LM.WRIST].y,
+    landmarks[LM.MIDDLE_MCP].z - landmarks[LM.WRIST].z
   );
-}
+  if (!Number.isFinite(palmScale) || palmScale <= 0) return GESTURE.NONE;
 
-function isClosedFist(lm) {
-  // All 4 fingers curled AND thumb tucked
-  return (
-    !isThumbExtended(lm) &&
-    !isFingerExtended(lm, LM.INDEX_TIP, LM.INDEX_PIP) &&
-    !isFingerExtended(lm, LM.MIDDLE_TIP, LM.MIDDLE_PIP) &&
-    !isFingerExtended(lm, LM.RING_TIP, LM.RING_PIP) &&
-    !isFingerExtended(lm, LM.PINKY_TIP, LM.PINKY_PIP)
+  wristHistory.push({ x: landmarks[LM.WRIST].x, scale: palmScale });
+  if (wristHistory.length > SWIPE_WINDOW_FRAMES) wristHistory.shift();
+  if (wristHistory.length < SWIPE_WINDOW_FRAMES) return GESTURE.NONE;
+
+  const steps = wristHistory.slice(1).map((point, index) =>
+    (point.x - wristHistory[index].x) / ((point.scale + wristHistory[index].scale) / 2)
   );
-}
-
-function isThumbsUp(lm) {
-  // Thumb extended AND all 4 fingers curled
-  return (
-    isThumbExtended(lm) &&
-    !isFingerExtended(lm, LM.INDEX_TIP, LM.INDEX_PIP) &&
-    !isFingerExtended(lm, LM.MIDDLE_TIP, LM.MIDDLE_PIP) &&
-    !isFingerExtended(lm, LM.RING_TIP, LM.RING_PIP) &&
-    !isFingerExtended(lm, LM.PINKY_TIP, LM.PINKY_PIP)
-  );
-}
-
-function isVictory(lm) {
-  // Index + Middle extended, Ring + Pinky curled
-  return (
-    isFingerExtended(lm, LM.INDEX_TIP, LM.INDEX_PIP) &&
-    isFingerExtended(lm, LM.MIDDLE_TIP, LM.MIDDLE_PIP) &&
-    !isFingerExtended(lm, LM.RING_TIP, LM.RING_PIP) &&
-    !isFingerExtended(lm, LM.PINKY_TIP, LM.PINKY_PIP)
-  );
-}
-
-/**
- * ─── Dynamic Gesture: Swipe Detection ─────────────────────────────────────────
- * Tracks wrist X over a rolling window and computes net horizontal velocity.
- */
-
-function updateSwipeHistory(wristX) {
-  wristXHistory.push(wristX);
-  if (wristXHistory.length > SWIPE_WINDOW_FRAMES) {
-    wristXHistory.shift();
+  const displacement = steps.reduce((sum, step) => sum + step, 0);
+  const totalTravel = steps.reduce((sum, step) => sum + Math.abs(step), 0);
+  const directionalRatio = totalTravel === 0 ? 0 : Math.abs(displacement) / totalTravel;
+  if (
+    Math.abs(displacement) < SWIPE_MIN_PALM_DISPLACEMENT ||
+    directionalRatio < SWIPE_MIN_DIRECTIONAL_RATIO
+  ) {
+    return GESTURE.NONE;
   }
+  return displacement > 0 ? GESTURE.SWIPE_LEFT : GESTURE.SWIPE_RIGHT;
 }
 
-function detectSwipe() {
-  if (wristXHistory.length < SWIPE_WINDOW_FRAMES) return GESTURE.NONE;
-
-  const first = wristXHistory[0];
-  const last = wristXHistory[wristXHistory.length - 1];
-  const delta = last - first;
-
-  if (delta > SWIPE_VELOCITY_THRESHOLD * SWIPE_WINDOW_FRAMES) {
-    return GESTURE.SWIPE_LEFT;
+export function classifyGestureDetailed(landmarks, categories = []) {
+  if (
+    !Array.isArray(landmarks) ||
+    landmarks.length < 21 ||
+    !landmarks.slice(0, 21).every((point) =>
+      point &&
+      Number.isFinite(point.x) &&
+      Number.isFinite(point.y) &&
+      Number.isFinite(point.z)
+    )
+  ) {
+    return { label: GESTURE.NONE, confidence: 0, distance: null, neighbors: [] };
   }
-  if (delta < -(SWIPE_VELOCITY_THRESHOLD * SWIPE_WINDOW_FRAMES)) {
-    return GESTURE.SWIPE_RIGHT;
+
+  const pose = classifyStaticGesture(categories);
+  if (swipeFramesRemaining > 0) {
+    swipeFramesRemaining -= 1;
+    return swipeResult();
   }
-  return GESTURE.NONE;
-}
 
-/**
- * ─── Main Classify Function ───────────────────────────────────────────────────
- *
- * @param {Array<{x:number,y:number,z:number}>} landmarks - 21 normalized landmarks
- * @returns {string} A GESTURE constant
- */
-export function classifyGesture(landmarks) {
-  if (!landmarks || landmarks.length < 21) return GESTURE.NONE;
+  if (pose && pose.label !== GESTURE.OPEN_PALM) {
+    wristHistory.length = 0;
+    return pose;
+  }
 
-  // Update swipe tracking with current wrist position
-  updateSwipeHistory(landmarks[LM.WRIST].x);
-
-  // 1. Thumbs Up and Victory take highest priority
-  if (isThumbsUp(landmarks)) return GESTURE.THUMBS_UP;
-  if (isVictory(landmarks)) return GESTURE.VICTORY;
-  if (isClosedFist(landmarks)) return GESTURE.CLOSED_FIST;
-
-  // 2. Dynamic swipe check (evaluated before static open palm so waving triggers swipe)
-  const swipe = detectSwipe();
+  const swipe = detectSwipe(landmarks);
   if (swipe !== GESTURE.NONE) {
-    wristXHistory.length = 0; // Clear history on successful swipe trigger
-    return swipe;
+    wristHistory.length = 0;
+    swipeLabel = swipe;
+    swipeFramesRemaining = GESTURE_STABILITY_FRAMES - 1;
+    return swipeResult();
   }
-
-  // 3. Static open palm (when hand is stationary)
-  if (isOpenPalm(landmarks)) return GESTURE.OPEN_PALM;
-
-  return GESTURE.NONE;
+  if (pose) return pose;
+  return { label: GESTURE.NONE, confidence: 0, distance: null, neighbors: [] };
 }
 
-/**
- * Resets the swipe tracking history.
- * Call when AI mode is disabled or between sessions.
- */
+export function classifyGesture(landmarks, categories) {
+  return classifyGestureDetailed(landmarks, categories).label;
+}
+
 export function resetGestureEngine() {
-  wristXHistory.length = 0;
+  wristHistory.length = 0;
+  swipeLabel = GESTURE.NONE;
+  swipeFramesRemaining = 0;
 }

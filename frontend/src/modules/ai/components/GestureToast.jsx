@@ -9,8 +9,8 @@
  */
 
 import { useVision } from '../VisionContext.jsx';
-import { AI_COMMAND, GESTURE, GESTURE_COMMAND_MAP } from '../core/constants.js';
-import { ISL_SIGN, ISL_COMMAND_MAP } from '../engines/sign-language/SignLanguageEngine.js';
+import { GESTURE } from '../core/constants.js';
+import { ISL_SIGN } from '../engines/sign-language/SignLanguageEngine.js';
 
 // Human-readable labels for the toasts
 const LABEL_MAP = {

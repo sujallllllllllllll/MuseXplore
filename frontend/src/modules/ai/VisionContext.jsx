@@ -28,8 +28,8 @@ import { VISION_MODE, GESTURE, GESTURE_COMMAND_MAP, INFERENCE_INTERVAL_MS, GESTU
 import { startCameraStream, stopCameraStream } from './core/CameraService.js';
 import { initMediaPipe, detectLandmarks, destroyMediaPipe, isMediaPipeReady } from './core/MediaPipeService.js';
 import { dispatch, resetCooldowns } from './core/CommandDispatcher.js';
-import { classifyGesture, resetGestureEngine } from './engines/gesture/GestureEngine.js';
-import { classifySign, resetSignEngine, ISL_COMMAND_MAP, ISL_SIGN } from './engines/sign-language/SignLanguageEngine.js';
+import { classifyGestureDetailed, resetGestureEngine } from './engines/gesture/GestureEngine.js';
+import { classifySignDetailed, resetSignEngine, ISL_COMMAND_MAP, ISL_SIGN } from './engines/sign-language/SignLanguageEngine.js';
 
 // ─── Context ────────────────────────────────────────────────────────────────
 const VisionContext = createContext(null);
@@ -110,8 +110,6 @@ export function VisionProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);  // { code, message }
   const [detectedLabel, setDetectedLabel] = useState(null); // For UI toast
-  const [stabilityCount, setStabilityCount] = useState(0);
-
   const streamRef = useRef(null);
   const videoRef = useRef(null);     // hidden <video> element managed by provider
   const canvasRef = useRef(null);    // Shared canvas ref for PIP visualizer
@@ -119,6 +117,9 @@ export function VisionProvider({ children }) {
   const lastInferenceAt = useRef(0);
   const lastGesture = useRef(GESTURE.NONE);
   const stabilityCountRef = useRef(0);
+  const tickRef = useRef(null);
+  const landmarksRef = useRef(null);
+  const classificationRef = useRef(null);
 
   // ── Core: Stop everything ────────────────────────────────────────────────
   const stopAll = useCallback(() => {
@@ -137,6 +138,8 @@ export function VisionProvider({ children }) {
     setError(null);
     lastGesture.current = GESTURE.NONE;
     stabilityCountRef.current = 0;
+    landmarksRef.current = null;
+    classificationRef.current = null;
   }, []);
 
   // ── Core: Inference Loop ─────────────────────────────────────────────────
@@ -156,11 +159,15 @@ export function VisionProvider({ children }) {
             drawHandLandmarks(canvasRef.current, videoRef.current, result?.landmarks || []);
           }
 
-          if (result && result.landmarks && result.landmarks.length > 0) {
-            const lm = result.landmarks[0]; // First (and only) hand
+          const lm = result?.landmarks?.[0] || null;
+          landmarksRef.current = lm;
+
+          if (lm) {
 
             if (activeMode === VISION_MODE.GESTURE) {
-              const gesture = classifyGesture(lm);
+              const classification = classifyGestureDetailed(lm, result?.gestures?.[0] || []);
+              const gesture = classification.label;
+              classificationRef.current = classification;
 
               if (gesture !== GESTURE.NONE) {
                 // Gesture stability: must be same gesture for N consecutive frames
@@ -176,7 +183,7 @@ export function VisionProvider({ children }) {
                   const command = GESTURE_COMMAND_MAP[gesture];
                   if (command) {
                     setDetectedLabel(gesture);
-                    dispatch(command, { gesture, source: 'gesture' });
+                    dispatch(command, { gesture, confidence: classification.confidence, source: 'gesture' });
                     // Clear label after 1.5s
                     setTimeout(() => setDetectedLabel(null), 1500);
                   }
@@ -187,26 +194,51 @@ export function VisionProvider({ children }) {
               }
 
             } else if (activeMode === VISION_MODE.SIGN_LANGUAGE) {
-              const sign = classifySign(lm);
+              const classification = classifySignDetailed(lm);
+              const sign = classification.label;
+              classificationRef.current = classification;
 
               if (sign !== ISL_SIGN.NONE) {
-                const command = ISL_COMMAND_MAP[sign];
-                if (command) {
-                  setDetectedLabel(sign);
-                  dispatch(command, { sign, source: 'sign_language' });
-                  setTimeout(() => setDetectedLabel(null), 1500);
+                if (sign === lastGesture.current) {
+                  stabilityCountRef.current += 1;
+                } else {
+                  lastGesture.current = sign;
+                  stabilityCountRef.current = 1;
                 }
+
+                if (stabilityCountRef.current >= GESTURE_STABILITY_FRAMES) {
+                  stabilityCountRef.current = 0;
+                  const command = ISL_COMMAND_MAP[sign];
+                  if (command) {
+                    setDetectedLabel(sign);
+                    dispatch(command, { sign, confidence: classification.confidence, source: 'sign_language' });
+                    setTimeout(() => setDetectedLabel(null), 1500);
+                  }
+                }
+              } else {
+                lastGesture.current = GESTURE.NONE;
+                stabilityCountRef.current = 0;
               }
             }
+          } else {
+            classificationRef.current = null;
+            resetGestureEngine();
+            resetSignEngine();
+            lastGesture.current = GESTURE.NONE;
+            stabilityCountRef.current = 0;
           }
         }
       }
 
       // Continue loop only if still active
-      rafRef.current = requestAnimationFrame(() => tick(activeMode));
+      rafRef.current = requestAnimationFrame(() => tickRef.current?.(activeMode));
     },
     [] // stable — activeMode passed as argument
   );
+
+  useEffect(() => {
+    tickRef.current = tick;
+  }, [tick]);
 
   // ── Enable a Vision Mode ─────────────────────────────────────────────────
   const enableMode = useCallback(
@@ -287,6 +319,8 @@ export function VisionProvider({ children }) {
         detectedLabel,
         videoRef,
         canvasRef,       // Exposed so CameraPIP can bind to the rendering canvas
+        landmarksRef,
+        classificationRef,
         enableMode,
         disableMode,
         VISION_MODE,

@@ -6,7 +6,7 @@
 [![TailwindCSS](https://img.shields.io/badge/Styling-TailwindCSS_v3.4-38B2AC?logo=tailwindcss)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/Status-Production_Ready-success)]()
 
-**MuseXplore** is a **premium, QR-first, and AI vision-enabled interactive guide** built for **Nehru Science Centre, Mumbai**. It provides museum visitors with an immersive, contactless, and multilingual exhibit experience. Visitors can scan physical QR codes or use hands-free camera gestures and Indian Sign Language (ISL) to explore exhibits with audio narration in **English**, **Hindi (हिंदी)**, and **Marathi (मराठी)**.
+**MuseXplore** is a **premium, QR-first, and AI vision-enabled interactive guide** built for **Nehru Science Centre, Mumbai**. It provides museum visitors with an immersive, contactless, and multilingual exhibit experience. Visitors can scan physical QR codes or use hands-free camera gestures to explore exhibits with audio narration in **English**, **Hindi (हिंदी)**, and **Marathi (मराठी)**.
 
 ---
 
@@ -22,7 +22,7 @@
 * **Exhibit Image Lightbox**: High-resolution gallery viewer allowing visitors to tap hero images to expand and view fine details fullscreen.
 * **Staff Portal (`/qr-codes`)**: Authenticated staff portal to generate/download print-ready branded QR cards, manage exhibits (Add/Delete) in SQLite, and view visitor/AI telemetry analytics.
 
-### 🖐️ 2. Hands-Free AI Vision Subsystem
+### 🖐️ 2. Hands-Free Gesture Controls
 Control exhibit navigation and audio playback touchlessly via front-facing camera:
 * **Gesture Control Mode**:
   * 🖐️ **Open Palm**: Play / Resume Audio Narration
@@ -30,13 +30,9 @@ Control exhibit navigation and audio playback touchlessly via front-facing camer
   * 👍 **Thumbs Up**: Navigate to Home Screen
   * ✌️ **Victory Sign**: Open Language Selection Modal
   * 👉 / 👈 **Swipe Right / Left**: Next or Previous Exhibit
-* **Indian Sign Language (ISL) Accessibility Mode**:
-  * ☝️ **Point**: Open Language Selector
-  * 🛑 **Stop**: Pause Audio Guide
-  * 👍 **Thumbs Up**: Navigate Home
-  * 👋 **Wave**: Next Exhibit
+* **Experimental ISL Mode**: The existing interaction remains available, but its bundled classifier has no reviewed samples and is not validated for reliable Indian Sign Language recognition.
 * **Zero Initial Bundle Impact**: Dynamic lazy-loading of Google MediaPipe WASM and WebGL models.
-* **Real-time Visual Feedback**: On-screen gesture indicators, confidence scores, and visual toast notifications.
+* **Real-time Visual Feedback**: On-screen gesture indicators and visual toast notifications.
 
 ### ♿ 3. Accessibility & UX First
 * **Text Resizing**: On-the-fly text scale controls (`A+ / A-`) across all screens.
@@ -212,7 +208,7 @@ Museum staff sign in via the dedicated login screen before accessing QR code gen
 
 * **100% Client-Side Processing**: Camera frames used for hand landmark tracking and gesture recognition are processed entirely in browser memory using WebGL/WASM.
 * **No Video Recording or Uploads**: Video streams are never recorded, cached, or transmitted to any server.
-* **On-Demand Camera Activation**: Front camera activates ONLY when the visitor explicitly turns on Gesture Control (🖐️) or ISL Mode (🤟), and shuts down immediately when turned off.
+* **On-Demand Camera Activation**: Front camera activates only when the visitor explicitly turns on Gesture Control (🖐️) or experimental ISL mode (🤟), and shuts down when turned off.
 
 ---
 
